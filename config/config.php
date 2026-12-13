@@ -22,18 +22,12 @@ return [
         'password' => $env('DB_PASSWORD', ''),
         'charset' => 'utf8mb4',
     ],
+    // Pengaturan operasional pembayaran (rekening bank, biaya layanan, batas
+    // waktu bayar, gateway aktif/tidak) disimpan di tabel settings dan diubah
+    // lewat /admin/settings. Di sini hanya rahasia gateway, yang sebaiknya
+    // tidak disimpan di database.
     'payment' => [
-        'window_minutes' => 120,
-        'service_fee' => 0,
-        'bank' => [
-            'name' => 'Bank Mandiri',
-            'account_number' => '1370012345678',
-            'account_holder' => 'PT EventTix Nusantara',
-        ],
         'gateway' => [
-            'enabled' => true,
-            'provider' => 'MockPay',
-            'merchant' => 'EVENTTIX-DEMO',
             'secret' => $env('MOCKPAY_SECRET', 'mockpay-demo-secret'),
         ],
     ],
