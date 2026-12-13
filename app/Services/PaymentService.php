@@ -60,44 +60,16 @@ class PaymentService
         if (!in_array($payment['status'], ['pending', 'rejected', 'waiting_verification'], true)) {
             throw new RuntimeException('Status pembayaran tidak valid untuk unggah bukti.');
         }
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            throw new RuntimeException('Berkas bukti pembayaran gagal diunggah.');
-        }
-
-        $maxSize = (int) App::config('upload.max_size');
-        if ((int) $file['size'] > $maxSize) {
-            throw new RuntimeException('Ukuran bukti maksimal ' . round($maxSize / 1048576, 1) . ' MB.');
-        }
-
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = (string) $finfo->file($file['tmp_name']);
-        $allowed = (array) App::config('upload.mimes');
-        if (!in_array($mime, $allowed, true)) {
-            throw new RuntimeException('Format bukti harus JPG, PNG, atau WEBP.');
-        }
-
-        $extension = match ($mime) {
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => 'jpg',
-        };
-        $dir = rtrim((string) App::config('upload.proofs'), '/\\') . '/' . date('Ym');
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            throw new RuntimeException('Folder penyimpanan bukti tidak dapat dibuat.');
-        }
-        $name = date('YmdHis') . '-' . bin2hex(random_bytes(6)) . '.' . $extension;
-        $target = $dir . '/' . $name;
-        if (!move_uploaded_file($file['tmp_name'], $target)) {
-            throw new RuntimeException('Bukti pembayaran gagal disimpan.');
-        }
-
-        $relative = 'storage/proofs/' . date('Ym') . '/' . $name;
-        $this->payments->addProof((int) $payment['id'], [
-            'path' => $relative,
-            'name' => mb_substr((string) $file['name'], 0, 200),
-            'mime' => $mime,
-            'size' => (int) $file['size'],
-        ]);
+        $stored = (new UploadService())->storeImage(
+            $file,
+            (string) App::config('upload.proofs') . '/' . date('Ym'),
+            'storage/proofs/' . date('Ym'),
+            (int) App::config('upload.max_size'),
+            'bukti pembayaran',
+            '',
+            (array) App::config('upload.mimes')
+        );
+        $this->payments->addProof((int) $payment['id'], $stored);
 
         $this->payments->updateStatus((int) $payment['id'], 'waiting_verification');
         $this->orders->updateStatus($order->id, 'awaiting_verification');

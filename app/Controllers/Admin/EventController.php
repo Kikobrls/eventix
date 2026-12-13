@@ -10,7 +10,9 @@ use App\Core\Validator;
 use App\Repositories\CategoryRepository;
 use App\Repositories\EventRepository;
 use App\Repositories\SettingRepository;
+use App\Services\UploadService;
 use App\Support\Status;
+use RuntimeException;
 
 class EventController extends Controller
 {
@@ -199,27 +201,19 @@ class EventController extends Controller
         if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return $existing;
         }
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            flash('error', 'Poster gagal diunggah.');
+        try {
+            $stored = (new UploadService())->storeImage(
+                $file,
+                BASE_PATH . '/public/uploads/events',
+                'public/uploads/events',
+                3 * 1024 * 1024,
+                'poster',
+                'event-'
+            );
+        } catch (RuntimeException $e) {
+            flash('error', $e->getMessage());
             return $existing;
         }
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = (string) $finfo->file($file['tmp_name']);
-        $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-        if (!isset($extensions[$mime]) || $file['size'] > 3 * 1024 * 1024) {
-            flash('error', 'Poster harus JPG/PNG/WEBP maksimal 3 MB.');
-            return $existing;
-        }
-        $dir = BASE_PATH . '/public/uploads/events';
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            flash('error', 'Folder upload tidak dapat dibuat.');
-            return $existing;
-        }
-        $name = 'event-' . date('YmdHis') . '-' . bin2hex(random_bytes(4)) . '.' . $extensions[$mime];
-        if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) {
-            flash('error', 'Poster gagal disimpan.');
-            return $existing;
-        }
-        return 'public/uploads/events/' . $name;
+        return $stored['path'];
     }
 }
