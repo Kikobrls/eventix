@@ -31,14 +31,24 @@ final class Database
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+07:00'",
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '" . self::utcOffset() . "'",
             ]);
         } catch (PDOException $e) {
             http_response_code(500);
-            exit('Koneksi database gagal. Periksa konfigurasi database/config.php. ' . e($e->getMessage()));
+            error_log('[EventTix] Koneksi database gagal: ' . $e->getMessage());
+            exit('Koneksi database gagal. Periksa konfigurasi di config/config.php dan pastikan MySQL berjalan.');
         }
 
         return self::$pdo;
+    }
+
+    /**
+     * Offset UTC zona waktu aplikasi (mis. +07:00) agar sesi MySQL
+     * selalu sinkron dengan app.timezone di config.
+     */
+    private static function utcOffset(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone(date_default_timezone_get())))->format('P');
     }
 
     public static function begin(): void

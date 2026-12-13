@@ -14,7 +14,6 @@ use App\Repositories\SettingRepository;
 use App\Repositories\TicketRepository;
 use App\Repositories\TicketTypeRepository;
 use App\Services\CheckoutService;
-use App\Services\OrderAccessService;
 use RuntimeException;
 
 class CheckoutController extends Controller
@@ -116,7 +115,7 @@ class CheckoutController extends Controller
         if (!$order) {
             \App\Core\Router::abort(404, 'Pesanan tidak ditemukan.');
         }
-        $this->assertAccess($order->id);
+        $this->ensureOrderAccess($order->id, $order->code);
 
         $payments = new PaymentRepository();
         $tickets = new TicketRepository();
@@ -130,14 +129,5 @@ class CheckoutController extends Controller
             'event' => (new EventRepository())->find($order->eventId),
             'settings' => $settings,
         ]);
-    }
-
-    private function assertAccess(int $orderId): void
-    {
-        $service = new OrderAccessService();
-        if ($service->currentOrderId() !== $orderId) {
-            flash('error', 'Silakan verifikasi kode pesanan dan email terlebih dahulu.');
-            $this->redirect('/order-lookup?code=' . urlencode((string) input('code', '')));
-        }
     }
 }

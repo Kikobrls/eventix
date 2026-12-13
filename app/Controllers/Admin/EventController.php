@@ -10,6 +10,7 @@ use App\Core\Validator;
 use App\Repositories\CategoryRepository;
 use App\Repositories\EventRepository;
 use App\Repositories\SettingRepository;
+use App\Support\Status;
 
 class EventController extends Controller
 {
@@ -100,7 +101,7 @@ class EventController extends Controller
     {
         $id = (int) $params['id'];
         $status = (string) input('status', 'draft');
-        if (!in_array($status, ['draft', 'published', 'ongoing', 'completed', 'cancelled'], true)) {
+        if (!Status::isEvent($status)) {
             flash('error', 'Status event tidak valid.');
             $this->redirect('/admin/events');
         }
@@ -158,7 +159,7 @@ class EventController extends Controller
             'end_date' => 'required|date',
             'sales_start' => 'required|date',
             'sales_end' => 'required|date',
-            'status' => 'required|in:draft,published,ongoing,completed,cancelled',
+            'status' => 'required|in:' . Status::eventRule(),
         ]);
         if (!isset($errors['start_date'], $errors['end_date']) && strtotime($data['end_date']) <= strtotime($data['start_date'])) {
             $errors['end_date'] = 'Tanggal selesai harus setelah tanggal mulai.';

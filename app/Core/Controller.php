@@ -47,12 +47,12 @@ abstract class Controller
         (new \App\Services\ActivityService())->record(Auth::id(), $action, $description);
     }
 
-    protected function ensureOrderAccess(int $orderId): void
+    protected function ensureOrderAccess(int $orderId, ?string $code = null): void
     {
         $access = new \App\Services\OrderAccessService();
         if ($access->currentOrderId() !== $orderId) {
             flash('error', 'Verifikasi kode pesanan dan email terlebih dahulu untuk membuka halaman ini.');
-            $this->redirect('/order-lookup');
+            $this->redirect('/order-lookup' . ($code !== null && $code !== '' ? '?code=' . urlencode($code) : ''));
         }
     }
 }
