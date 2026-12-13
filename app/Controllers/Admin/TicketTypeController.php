@@ -7,6 +7,7 @@ namespace App\Controllers\Admin;
 use App\Core\Controller;
 use App\Repositories\EventRepository;
 use App\Repositories\TicketTypeRepository;
+use App\Support\DateInput;
 
 class TicketTypeController extends Controller
 {
@@ -88,17 +89,10 @@ class TicketTypeController extends Controller
             'quota' => (int) input('quota', 0),
             'min_per_order' => $min,
             'max_per_order' => $max,
-            'sales_start' => $this->normalizeDate((string) input('sales_start', '')),
-            'sales_end' => $this->normalizeDate((string) input('sales_end', '')),
+            'sales_start' => DateInput::normalize((string) input('sales_start', '')),
+            'sales_end' => DateInput::normalize((string) input('sales_end', '')),
             'is_active' => input('is_active') ? 1 : 0,
             'sort_order' => (int) input('sort_order', 0),
         ];
-    }
-
-    private function normalizeDate(string $value): ?string
-    {
-        $value = str_replace('T', ' ', $value);
-        $ts = strtotime($value);
-        return $ts === false ? null : date('Y-m-d H:i:s', $ts);
     }
 }

@@ -11,6 +11,7 @@ use App\Repositories\CategoryRepository;
 use App\Repositories\EventRepository;
 use App\Repositories\SettingRepository;
 use App\Services\UploadService;
+use App\Support\DateInput;
 use App\Support\Status;
 use RuntimeException;
 
@@ -142,10 +143,10 @@ class EventController extends Controller
             'address' => (string) input('address', ''),
             'city' => (string) input('city', ''),
             'organizer' => (string) input('organizer', ''),
-            'start_date' => $this->normalizeDate((string) input('start_date', '')),
-            'end_date' => $this->normalizeDate((string) input('end_date', '')),
-            'sales_start' => $this->normalizeDate((string) input('sales_start', '')),
-            'sales_end' => $this->normalizeDate((string) input('sales_end', '')),
+            'start_date' => DateInput::normalize((string) input('start_date', '')) ?? '',
+            'end_date' => DateInput::normalize((string) input('end_date', '')) ?? '',
+            'sales_start' => DateInput::normalize((string) input('sales_start', '')) ?? '',
+            'sales_end' => DateInput::normalize((string) input('sales_end', '')) ?? '',
             'status' => (string) input('status', 'draft'),
             'is_featured' => input('is_featured') ? 1 : 0,
         ];
@@ -170,13 +171,6 @@ class EventController extends Controller
             $errors['sales_end'] = 'Periode penjualan berakhir harus setelah mulai.';
         }
         return $errors;
-    }
-
-    private function normalizeDate(string $value): string
-    {
-        $value = str_replace('T', ' ', $value);
-        $ts = strtotime($value);
-        return $ts === false ? '' : date('Y-m-d H:i:s', $ts);
     }
 
     private function uniqueSlug(string $title, ?int $exceptId = null): string
