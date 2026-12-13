@@ -1,0 +1,30 @@
+# Ekstensi snapgent (bukan bagian aplikasi)
+/snapgent-extension/
+
+# Data runtime di storage (jaga .htaccess dan .gitkeep)
+/storage/logs/*
+/storage/proofs/*
+/storage/tickets/*
+/storage/cache/*
+!/storage/.htaccess
+!/storage/**/.gitkeep
+
+# Upload pengguna
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# Environment & kredensial
+.env
+.env.*
+!.env.example
+
+# Dependency
+/vendor/
+/node_modules/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
