@@ -25,9 +25,9 @@
                         <label>Deskripsi</label>
                         <textarea class="form-control" name="description" rows="3"></textarea>
                     </div>
-                    <div class="custom-control custom-checkbox mb-3">
-                        <input type="checkbox" class="custom-control-input" id="newActive" name="is_active" value="1" checked>
-                        <label class="custom-control-label" for="newActive">Aktif</label>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="newActive" name="is_active" value="1" checked>
+                        <label class="form-check-label" for="newActive">Aktif</label>
                     </div>
                     <button class="btn btn-primary btn-block" type="submit">Simpan Kategori</button>
                 </form>
@@ -62,7 +62,7 @@
                                     </td>
                                     <td>
                                         <button class="btn btn-sm btn-outline-primary" type="button"
-                                                data-toggle="modal" data-target="#catModal<?= (int) $category['id'] ?>">Ubah</button>
+                                                data-bs-toggle="modal" data-bs-target="#catModal<?= (int) $category['id'] ?>">Ubah</button>
                                         <form method="post" action="<?= url('/admin/categories/' . $category['id'] . '/delete') ?>" class="d-inline"
                                               onsubmit="return confirm('Hapus kategori ini?');">
                                             <?= csrf_field() ?>
@@ -75,7 +75,7 @@
                                                     <?= csrf_field() ?>
                                                     <div class="modal-header">
                                                         <h5 class="modal-title">Ubah Kategori</h5>
-                                                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                                        <button type="button" class="close" data-bs-dismiss="modal">&times;</button>
                                                     </div>
                                                     <div class="modal-body">
                                                         <div class="form-group">
@@ -90,14 +90,14 @@
                                                             <label>Deskripsi</label>
                                                             <textarea class="form-control" name="description" rows="3"><?= e($category['description']) ?></textarea>
                                                         </div>
-                                                        <div class="custom-control custom-checkbox">
-                                                            <input type="checkbox" class="custom-control-input" id="catActive<?= (int) $category['id'] ?>"
+                                                        <div class="form-check">
+                                                            <input type="checkbox" class="form-check-input" id="catActive<?= (int) $category['id'] ?>"
                                                                    name="is_active" value="1" <?= $category['is_active'] ? 'checked' : '' ?>>
-                                                            <label class="custom-control-label" for="catActive<?= (int) $category['id'] ?>">Aktif</label>
+                                                            <label class="form-check-label" for="catActive<?= (int) $category['id'] ?>">Aktif</label>
                                                         </div>
                                                     </div>
                                                     <div class="modal-footer">
-                                                        <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Batal</button>
+                                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
                                                         <button type="submit" class="btn btn-primary">Simpan</button>
                                                     </div>
                                                 </form>

@@ -24,20 +24,21 @@ return [
     ],
     // Pengaturan operasional pembayaran (rekening bank, biaya layanan, batas
     // waktu bayar, gateway aktif/tidak) disimpan di tabel settings dan diubah
-    // lewat /admin/settings. Di sini hanya rahasia gateway, yang sebaiknya
-    // tidak disimpan di database.
+    // lewat /admin/settings. Kredensial gateway hanya dibaca dari lingkungan.
     'payment' => [
-        'gateway' => [
-            'secret' => $env('MOCKPAY_SECRET', 'mockpay-demo-secret'),
+        'midtrans' => [
+            'server_key' => $env('MIDTRANS_SERVER_KEY'),
+            'client_key' => $env('MIDTRANS_CLIENT_KEY'),
+            'is_production' => filter_var($env('MIDTRANS_IS_PRODUCTION', 'false'), FILTER_VALIDATE_BOOL),
         ],
     ],
     'mail' => [
-        'from' => 'no-reply@eventtix.local',
-        'from_name' => 'EventTix',
-        'smtp_host' => '',
-        'smtp_port' => 587,
-        'smtp_username' => '',
-        'smtp_password' => '',
+        'from' => $env('MAIL_FROM', 'no-reply@eventtix.local'),
+        'from_name' => $env('MAIL_FROM_NAME', 'EventTix'),
+        'smtp_host' => $env('MAIL_HOST', ''),
+        'smtp_port' => (int) $env('MAIL_PORT', '587'),
+        'smtp_username' => $env('MAIL_USERNAME', ''),
+        'smtp_password' => $env('MAIL_PASSWORD', ''),
         'encryption' => 'tls',
     ],
     'upload' => [

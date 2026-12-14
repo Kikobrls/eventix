@@ -10,6 +10,7 @@ use App\Repositories\OrderRepository;
 use App\Repositories\SettingRepository;
 use App\Repositories\TicketRepository;
 use App\Support\QrCode;
+use App\Support\TicketPdf;
 
 class TicketController extends Controller
 {
@@ -62,6 +63,35 @@ class TicketController extends Controller
             'tickets' => $tickets,
             'settings' => new SettingRepository(),
         ], null);
+    }
+
+    public function pdfAll(array $params): void
+    {
+        $orders = new OrderRepository();
+        $order = $orders->findByCode($params['code']);
+        if (!$order) {
+            \App\Core\Router::abort(404, 'Pesanan tidak ditemukan.');
+        }
+        $this->ensureOrderAccess($order->id);
+        if (!$order->isPaid()) {
+            \App\Core\Router::abort(403, 'Tiket hanya tersedia setelah pembayaran lunas.');
+        }
+
+        $tickets = (new TicketRepository())->byOrder($order->id);
+        if ($tickets === []) {
+            \App\Core\Router::abort(404, 'Tiket belum diterbitkan untuk pesanan ini.');
+        }
+
+        TicketPdf::download($order, $tickets, 'tiket-' . $order->code);
+    }
+
+    public function pdf(array $params): void
+    {
+        [$order, $ticketRow] = $this->resolve($params);
+        if (!$order->isPaid()) {
+            \App\Core\Router::abort(403, 'Tiket hanya tersedia setelah pembayaran lunas.');
+        }
+        TicketPdf::download($order, [$ticketRow], 'tiket-' . $ticketRow['code']);
     }
 
     private function resolve(array $params): array

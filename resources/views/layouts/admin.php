@@ -9,10 +9,11 @@ $user = Auth::user();
 $role = $user['role'] ?? 'admin';
 $logoUrl = base_url($settings->get('logo', 'assets/img/eventtix-logo.svg'));
 $menu = [
-    ['label' => 'Dashboard', 'icon' => 'img/icons/dashboard.svg', 'url' => $role === 'admin' ? '/admin' : '/cashier', 'match' => $role === 'admin' ? '/admin' : '/cashier', 'roles' => ['admin', 'kasir']],
+    ['label' => 'Dashboard', 'icon' => 'img/icons/dashboard.svg', 'url' => '/admin', 'match' => '/admin', 'exact' => true, 'roles' => ['admin']],
     ['label' => 'Event', 'icon' => 'img/icons/product.svg', 'url' => '/admin/events', 'match' => '/admin/events', 'roles' => ['admin']],
     ['label' => 'Kategori', 'icon' => 'img/icons/dash1.svg', 'url' => '/admin/categories', 'match' => '/admin/categories', 'roles' => ['admin']],
     ['label' => 'Pesanan', 'icon' => 'img/icons/purchase1.svg', 'url' => '/admin/orders', 'match' => '/admin/orders', 'roles' => ['admin']],
+    ['label' => 'Refund', 'icon' => 'img/icons/wallet1.svg', 'url' => '/admin/refunds', 'match' => '/admin/refunds', 'roles' => ['admin']],
     ['label' => 'Pembayaran', 'icon' => 'img/icons/wallet1.svg', 'url' => '/admin/payments', 'match' => '/admin/payments', 'roles' => ['admin']],
     ['label' => 'Pelanggan', 'icon' => 'img/icons/users1.svg', 'url' => '/admin/customers', 'match' => '/admin/customers', 'roles' => ['admin']],
     ['label' => 'Penjualan Kasir', 'icon' => 'img/icons/sales1.svg', 'url' => '/cashier', 'match' => '/cashier', 'roles' => ['admin', 'kasir']],
@@ -50,7 +51,7 @@ $menu = [
         <a id="mobile_btn" class="mobile_btn" href="#sidebar"><i class="fa fa-bars"></i></a>
         <ul class="nav user-menu">
             <li class="nav-item dropdown has-arrow main-drop ml-auto">
-                <a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown">
+                <a href="#" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
                     <span class="user-img">
                         <img src="<?= e($user && $user['avatar'] ? base_url($user['avatar']) : asset('img/profiles/avatar-02.jpg')) ?>" alt="">
                         <span class="status online"></span>
@@ -59,6 +60,7 @@ $menu = [
                 </a>
                 <div class="dropdown-menu dropdown-menu-right">
                     <span class="dropdown-item-text small text-muted"><?= e($user['role_label'] ?? '') ?></span>
+                    <a class="dropdown-item" href="<?= url('/profile') ?>">Profil Saya</a>
                     <a class="dropdown-item" href="<?= url('/') ?>">Lihat Situs</a>
                     <form method="post" action="<?= url('/logout') ?>" class="px-3 py-1">
                         <?= csrf_field() ?>
@@ -76,7 +78,7 @@ $menu = [
                     <li class="menu-title"><span>Menu Utama</span></li>
                     <?php foreach ($menu as $item): ?>
                         <?php if (in_array($role, $item['roles'], true)): ?>
-                            <li class="<?= active_menu($item['match']) ?>">
+                            <li class="<?= active_menu($item['match'], !empty($item['exact'])) ?>">
                                 <a href="<?= url($item['url']) ?>">
                                     <img src="<?= asset($item['icon']) ?>" alt="">
                                     <span><?= e($item['label']) ?></span>
@@ -105,6 +107,24 @@ $menu = [
 <script src="<?= asset('js/jquery.slimscroll.min.js') ?>"></script>
 <script src="<?= asset('js/bootstrap.bundle.min.js') ?>"></script>
 <script>
+    $(function () {
+        var $scroll = $('.slimscroll');
+        function fitSidebar() {
+            var h = $(window).height() - 60;
+            $scroll.height(h);
+            $('.sidebar .slimScrollDiv').height(h);
+        }
+        if ($scroll.length && $.fn.slimScroll) {
+            $scroll.slimScroll({height: 'auto', width: '100%', position: 'right', size: '7px', color: '#ccc', wheelStep: 10, touchScrollStep: 100});
+            fitSidebar();
+            $(window).on('resize', fitSidebar);
+        }
+    });
+    $(document).on('mouseover', function (e) {
+        if ($('body').hasClass('mini-sidebar') && $('#toggle_btn').is(':visible')) {
+            $('body').toggleClass('expand-menu', $(e.target).closest('.sidebar, .header-left').length > 0);
+        }
+    });
     $(document).on('click', '#toggle_btn', function (e) {
         e.preventDefault();
         $('body').toggleClass('mini-sidebar');

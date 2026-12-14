@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Core;
+namespace App\Validators;
 
+/**
+ * Aturan validasi berbasis string, mis. 'required|email|max:150'.
+ * Validator domain yang lebih spesifik dapat membungkus kelas ini.
+ */
 final class Validator
 {
     private array $errors = [];

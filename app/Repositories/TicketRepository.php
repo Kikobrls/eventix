@@ -77,6 +77,19 @@ class TicketRepository extends BaseRepository
         $this->pdo->prepare("UPDATE tickets SET status = 'cancelled' WHERE order_id = ? AND status = 'valid'")->execute([$orderId]);
     }
 
+    public function refundForOrder(int $orderId): void
+    {
+        $this->pdo->prepare("UPDATE tickets SET status = 'refunded' WHERE order_id = ? AND status = 'valid'")->execute([$orderId]);
+    }
+
+    public function hasUsedForOrder(int $orderId): bool
+    {
+        return (bool) $this->fetchColumn(
+            "SELECT COUNT(*) FROM tickets WHERE order_id = ? AND status = 'used'",
+            [$orderId]
+        );
+    }
+
     public function ticketForUser(int $ticketId, int $orderId): ?array
     {
         $stmt = $this->pdo->prepare(

@@ -10,7 +10,7 @@
         <h6>Rekap transaksi berdasarkan metode dan status, serta penjualan per kasir</h6>
     </div>
     <div class="page-btn">
-        <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/export?' . http_build_query(['type' => 'payments', 'from' => $from, 'to' => $to])) ?>">Ekspor CSV</a>
+        <?php $exportType = 'payments'; include __DIR__ . '/_export.php'; ?>
     </div>
 </div>
 
@@ -26,8 +26,8 @@
                 <input class="form-control" type="date" name="to" value="<?= e($to) ?>">
             </div>
             <button class="btn btn-primary" type="submit">Tampilkan</button>
-            <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/sales') ?>">Laporan Penjualan</a>
         </form>
+        <?php include __DIR__ . '/_tabs.php'; ?>
     </div>
 </div>
 
@@ -60,15 +60,16 @@
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table mb-0">
-                <thead><tr><th>Kasir</th><th>Jumlah Transaksi</th><th>Pendapatan</th></tr></thead>
+                <thead><tr><th>Kasir</th><th>Jumlah Transaksi</th><th>Tiket</th><th>Pendapatan</th></tr></thead>
                 <tbody>
                     <?php if ($cashiers === []): ?>
-                        <tr><td colspan="3" class="text-center text-muted py-4">Belum ada transaksi kasir pada periode ini.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-4">Belum ada transaksi kasir pada periode ini.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($cashiers as $row): ?>
                         <tr>
-                            <td><?= e($row['cashier_name']) ?></td>
+                            <td><?= e($row['name']) ?></td>
                             <td><?= (int) $row['order_count'] ?></td>
+                            <td><?= (int) $row['ticket_qty'] ?></td>
                             <td><?= e(money($row['revenue'])) ?></td>
                         </tr>
                     <?php endforeach; ?>

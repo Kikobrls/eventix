@@ -25,7 +25,15 @@ if (!function_exists('base_url')) {
 if (!function_exists('asset')) {
     function asset(string $path): string
     {
-        return base_url('assets/' . ltrim($path, '/'));
+        $path = ltrim($path, '/');
+        $url = base_url('assets/' . $path);
+        // Cache busting: versi mengikuti waktu ubah file agar CSS/JS baru
+        // langsung terpakai tanpa perlu hard refresh di sisi pengguna.
+        $file = BASE_PATH . '/assets/' . $path;
+        if (is_file($file)) {
+            $url .= '?v=' . filemtime($file);
+        }
+        return $url;
     }
 }
 
@@ -54,12 +62,16 @@ if (!function_exists('redirect')) {
 }
 
 if (!function_exists('active_menu')) {
-    function active_menu(string $prefix): string
+    function active_menu(string $prefix, bool $exact = false): string
     {
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/';
         $base = rtrim(App::baseUrl(), '/');
         if ($base && str_starts_with($path, $base)) {
             $path = substr($path, strlen($base));
+        }
+        if ($exact) {
+            $path = rtrim($path, '/') ?: '/';
+            return $path === rtrim($prefix, '/') ? 'active' : '';
         }
         return str_starts_with($path, $prefix) ? 'active' : '';
     }

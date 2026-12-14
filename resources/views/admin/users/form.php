@@ -82,11 +82,37 @@ $field = static function (string $key, string $fallback = '') use ($isEdit, $use
                             </div>
                         </div>
                     </div>
-                    <div class="custom-control custom-checkbox">
-                        <input type="checkbox" class="custom-control-input" id="userActive" name="is_active" value="1"
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="userActive" name="is_active" value="1"
                             <?= $field('is_active', '1') ? 'checked' : '' ?>>
-                        <label class="custom-control-label" for="userActive">Akun aktif</label>
+                        <label class="form-check-label" for="userActive">Akun aktif</label>
                     </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Penugasan Event</div>
+                <div class="card-body">
+                    <p class="small text-muted">Khusus role Petugas Check-in. Petugas hanya dapat memindai tiket untuk event yang dipilih.</p>
+                    <?php if ($events === []): ?>
+                        <p class="small text-muted mb-0">Belum ada event.</p>
+                    <?php else: ?>
+                        <div class="row">
+                            <?php foreach ($events as $event): ?>
+                                <div class="col-md-6">
+                                    <div class="form-check mb-2">
+                                        <input type="checkbox" class="form-check-input" id="event<?= (int) $event['id'] ?>"
+                                               name="event_ids[]" value="<?= (int) $event['id'] ?>"
+                                               <?= in_array((int) $event['id'], $assignedEventIds ?? [], true) ? 'checked' : '' ?>>
+                                        <label class="form-check-label" for="event<?= (int) $event['id'] ?>">
+                                            <?= e($event['title']) ?>
+                                            <span class="small text-muted d-block"><?= e(date_id($event['start_date'])) ?> &middot; <?= e(status_label($event['status'])) ?></span>
+                                        </label>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
             <button class="btn btn-primary" type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Pengguna' ?></button>

@@ -88,19 +88,47 @@ class PaymentController extends Controller
             flash('error', 'Pesanan ini tidak menggunakan payment gateway.');
             $this->redirect('/payment/' . $order->code);
         }
-        if ($payment['status'] === 'paid') {
+        if ($payment['status'] === 'paid' || $order->status === 'paid') {
+            $this->redirect('/order/' . $order->code);
+        }
+        if ($order->status !== 'pending') {
+            flash('error', 'Pesanan sudah tidak aktif sehingga pembayaran gateway tidak dapat dilanjutkan.');
             $this->redirect('/order/' . $order->code);
         }
 
+        $gateway = new \App\Services\MidtransGateway();
+        $settings = new SettingRepository();
+        $configured = $gateway->isConfigured();
+        $error = null;
+        $payment = null;
+
+        if ($configured) {
+            try {
+                $windowMinutes = max(30, (int) $settings->get('payment_window_minutes', '120'));
+                $payment = (new PaymentService())->startGateway(
+                    $order,
+                    url('/payment/' . $order->code . '/gateway/finish'),
+                    $orders->items($order->id),
+                    $windowMinutes
+                );
+            } catch (RuntimeException $e) {
+                $error = $e->getMessage();
+            }
+        }
+
         $this->view('public.gateway', [
-            'title' => 'Pembayaran Gateway ' . $order->code,
+            'title' => 'Pembayaran Midtrans ' . $order->code,
             'order' => $order,
             'payment' => $payment,
-            'settings' => new SettingRepository(),
+            'configured' => $configured,
+            'error' => $error,
+            'clientKey' => $gateway->clientKey(),
+            'isProduction' => $gateway->isProduction(),
+            'settings' => $settings,
         ]);
     }
 
-    public function gatewayPay(array $params): void
+    public function gatewayFinish(array $params): void
     {
         $orders = new OrderRepository();
         $order = $orders->findByCode($params['code']);
@@ -108,30 +136,16 @@ class PaymentController extends Controller
             \App\Core\Router::abort(404, 'Pesanan tidak ditemukan.');
         }
         $this->ensureOrderAccess($order->id);
-        $payment = (new PaymentRepository())->latestByOrder($order->id);
-        if (!$payment || $payment['method'] !== 'gateway') {
-            flash('error', 'Pesanan ini tidak menggunakan payment gateway.');
-            $this->redirect('/payment/' . $order->code);
+
+        try {
+            $result = (new PaymentService())->refreshGatewayStatus($order);
+            flash($result['ok'] ? 'success' : 'error', $result['message']);
+        } catch (RuntimeException $e) {
+            flash('error', 'Status pembayaran belum dapat diperiksa: ' . $e->getMessage());
         }
 
-        $action = (string) input('action', 'pay');
-        $status = $action === 'pay' ? 'paid' : 'failed';
-        $externalId = 'MP-' . strtoupper(bin2hex(random_bytes(6)));
-        $payload = [
-            'external_id' => $externalId,
-            'reference' => (string) $payment['reference'],
-            'status' => $status,
-            'amount' => (float) $payment['amount'],
-        ];
-        $signature = hash_hmac(
-            'sha256',
-            $externalId . '|' . $payload['reference'] . '|' . $status,
-            (string) config('payment.gateway.secret')
-        );
-
-        $result = (new PaymentService())->handleWebhook('MockPay', $payload, $signature);
-        flash($result['ok'] ? 'success' : 'error', $result['message']);
-        $this->redirect($status === 'paid' ? '/order/' . $order->code : '/payment/' . $order->code . '/gateway');
+        $order = $orders->find($order->id) ?? $order;
+        $this->redirect($order->status === 'paid' ? '/order/' . $order->code : '/payment/' . $order->code . '/gateway');
     }
 
     public function webhook(): void
@@ -144,8 +158,13 @@ class PaymentController extends Controller
             echo json_encode(['ok' => false, 'message' => 'Payload tidak valid.']);
             return;
         }
-        $signature = $_SERVER['HTTP_X_MOCKPAY_SIGNATURE'] ?? null;
-        $result = (new PaymentService())->handleWebhook('MockPay', $payload, $signature);
+
+        try {
+            $result = (new PaymentService())->handleMidtransNotification($payload);
+        } catch (\Throwable $e) {
+            $result = ['ok' => false, 'message' => 'Notifikasi gagal diproses.'];
+        }
+
         http_response_code($result['ok'] ? 200 : 400);
         echo json_encode($result);
     }

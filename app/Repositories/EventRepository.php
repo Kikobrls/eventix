@@ -144,6 +144,52 @@ class EventRepository extends BaseRepository
         return $stmt->fetchAll();
     }
 
+    /**
+     * Events assigned to a check-in officer.
+     *
+     * @return Event[]
+     */
+    public function forOfficer(int $userId, bool $publishedOnly = false): array
+    {
+        $sql = "SELECT e.*, c.name AS category_name FROM events e
+                JOIN event_categories c ON c.id = e.category_id
+                JOIN event_officers eo ON eo.event_id = e.id AND eo.user_id = ?
+                WHERE e.deleted_at IS NULL";
+        if ($publishedOnly) {
+            $sql .= " AND e.status IN ('published','ongoing')";
+        }
+        $sql .= ' ORDER BY e.start_date ASC';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$userId]);
+        return array_map([Event::class, 'fromRow'], $stmt->fetchAll());
+    }
+
+    public function isAssignedTo(int $eventId, int $userId): bool
+    {
+        return (bool) $this->fetchColumn(
+            'SELECT COUNT(*) FROM event_officers WHERE event_id = ? AND user_id = ?',
+            [$eventId, $userId]
+        );
+    }
+
+    /**
+     * Raw rows for officer-assigned events (history filters).
+     */
+    public function forOfficerRows(int $userId, bool $publishedOnly = false): array
+    {
+        $sql = "SELECT e.*, c.name AS category_name FROM events e
+                JOIN event_categories c ON c.id = e.category_id
+                JOIN event_officers eo ON eo.event_id = e.id AND eo.user_id = ?
+                WHERE e.deleted_at IS NULL";
+        if ($publishedOnly) {
+            $sql .= " AND e.status IN ('published','ongoing')";
+        }
+        $sql .= ' ORDER BY e.start_date ASC';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
     public function create(array $data): int
     {
         $stmt = $this->pdo->prepare(

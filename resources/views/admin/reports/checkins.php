@@ -1,4 +1,6 @@
 <?php
+/** @var string $from */
+/** @var string $to */
 /** @var array $rows */
 /** @var array $events */
 ?>
@@ -8,8 +10,13 @@
         <h6>Rekap validasi tiket di pintu masuk per event</h6>
     </div>
     <div class="page-btn">
-        <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/export?type=checkins') ?>">Ekspor CSV</a>
-        <a class="btn btn-outline-secondary" href="<?= url('/checkin/history') ?>">Riwayat Detail</a>
+        <?php $exportType = 'checkins'; include __DIR__ . '/_export.php'; ?>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <?php include __DIR__ . '/_tabs.php'; ?>
     </div>
 </div>
 
@@ -34,4 +41,8 @@
             </table>
         </div>
     </div>
+</div>
+
+<div class="mt-3">
+    <a class="btn btn-outline-secondary" href="<?= url('/checkin/history') ?>">Riwayat Detail Check-in</a>
 </div>

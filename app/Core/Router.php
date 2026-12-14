@@ -44,7 +44,7 @@ final class Router
             }
 
             if ($route['csrf'] && $route['method'] === 'POST') {
-                Csrf::validateRequest();
+                (new \App\Middleware\CsrfMiddleware())->handle();
             }
 
             if (!$this->guardAccess($route['roles'], $path)) {
@@ -81,17 +81,10 @@ final class Router
         if (!$roles) {
             return true;
         }
-        if (!Auth::check()) {
-            Session::put('_intended', $path);
-            flash('error', 'Silakan login terlebih dahulu.');
-            redirect('/login');
-        }
-        if (!Auth::hasAnyRole($roles)) {
-            http_response_code(403);
-            View::render('errors.403', ['title' => 'Akses Ditolak'], 'layouts.public');
+        if (!(new \App\Middleware\AuthMiddleware())->handle($path)) {
             return false;
         }
-        return true;
+        return (new \App\Middleware\RoleMiddleware())->handle($roles);
     }
 
     private function invoke(string $handler, array $matches): void

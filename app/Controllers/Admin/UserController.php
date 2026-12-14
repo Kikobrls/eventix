@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 
 use App\Core\Auth;
 use App\Core\Controller;
+use App\Repositories\EventRepository;
 use App\Repositories\UserRepository;
 
 class UserController extends Controller
@@ -24,6 +25,8 @@ class UserController extends Controller
             'title' => 'Tambah Pengguna',
             'user' => null,
             'roles' => (new UserRepository())->roles(),
+            'events' => (new EventRepository())->all(),
+            'assignedEventIds' => [],
         ]);
     }
 
@@ -43,7 +46,8 @@ class UserController extends Controller
             $this->redirect('/admin/users/create');
         }
 
-        $repository->create($data);
+        $userId = $repository->create($data);
+        $this->syncAssignments($repository, $userId, (int) $data['role_id'], $data['event_ids']);
         $this->logActivity('user.created', 'Pengguna "' . $data['name'] . '" dibuat');
         flash('success', 'Pengguna berhasil ditambahkan.');
         $this->redirect('/admin/users');
@@ -59,6 +63,8 @@ class UserController extends Controller
             'title' => 'Ubah Pengguna',
             'user' => $user,
             'roles' => (new UserRepository())->roles(),
+            'events' => (new EventRepository())->all(),
+            'assignedEventIds' => (new UserRepository())->assignedEventIds((int) $user['id']),
         ]);
     }
 
@@ -87,6 +93,7 @@ class UserController extends Controller
         }
 
         $repository->update($id, $data);
+        $this->syncAssignments($repository, $id, (int) $data['role_id'], $data['event_ids']);
         $this->logActivity('user.updated', 'Pengguna "' . $data['name'] . '" diperbarui');
         flash('success', 'Data pengguna berhasil diperbarui.');
         $this->redirect('/admin/users');
@@ -121,7 +128,17 @@ class UserController extends Controller
             'phone' => (string) input('phone', ''),
             'avatar' => (string) input('avatar', 'assets/img/profiles/avatar-02.jpg'),
             'is_active' => input('is_active') ? 1 : 0,
+            'event_ids' => array_values(array_filter(array_map('intval', (array) input('event_ids', [])))),
         ];
+    }
+
+    private function syncAssignments(UserRepository $repository, int $userId, int $roleId, array $eventIds): void
+    {
+        if ($roleId === $repository->roleId('petugas')) {
+            $repository->saveEventAssignments($userId, $eventIds);
+            return;
+        }
+        $repository->saveEventAssignments($userId, []);
     }
 
     private function validate(array $data): array

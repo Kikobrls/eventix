@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 
 use App\Core\Controller;
 use App\Repositories\CategoryRepository;
+use App\Support\Slug;
 
 class CategoryController extends Controller
 {
@@ -65,7 +66,6 @@ class CategoryController extends Controller
 
     private function slugify(string $value): string
     {
-        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', $value) ?? '', '-'));
-        return $slug !== '' ? $slug : 'kategori-' . strtolower(bin2hex(random_bytes(2)));
+        return Slug::make($value, 'kategori-' . strtolower(bin2hex(random_bytes(2))));
     }
 }

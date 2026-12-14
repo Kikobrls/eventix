@@ -10,8 +10,7 @@
         <h6>Performa penjualan per event dan per jenis tiket</h6>
     </div>
     <div class="page-btn">
-        <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/export?' . http_build_query(['type' => 'events', 'from' => $from, 'to' => $to])) ?>">Ekspor Event</a>
-        <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/export?' . http_build_query(['type' => 'ticket-types', 'from' => $from, 'to' => $to])) ?>">Ekspor Jenis Tiket</a>
+        <?php $exportType = 'events'; include __DIR__ . '/_export.php'; ?>
     </div>
 </div>
 
@@ -27,8 +26,8 @@
                 <input class="form-control" type="date" name="to" value="<?= e($to) ?>">
             </div>
             <button class="btn btn-primary" type="submit">Tampilkan</button>
-            <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/sales') ?>">Laporan Penjualan</a>
         </form>
+        <?php include __DIR__ . '/_tabs.php'; ?>
     </div>
 </div>
 

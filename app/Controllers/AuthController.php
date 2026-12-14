@@ -7,7 +7,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Session;
-use App\Core\Validator;
+use App\Validators\Validator;
 use App\Repositories\SettingRepository;
 use App\Services\AuthService;
 use App\Services\OrderAccessService;

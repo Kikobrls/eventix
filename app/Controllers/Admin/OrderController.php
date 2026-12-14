@@ -10,6 +10,7 @@ use App\Repositories\OrderRepository;
 use App\Repositories\PaymentRepository;
 use App\Repositories\TicketRepository;
 use App\Services\CheckoutService;
+use App\Services\RefundService;
 use RuntimeException;
 
 class OrderController extends Controller
@@ -46,6 +47,7 @@ class OrderController extends Controller
             $this->redirect('/admin/orders');
         }
         $payments = new PaymentRepository();
+        $refundService = new RefundService();
 
         $this->adminView('admin.orders.show', [
             'title' => 'Detail Pesanan ' . $order->code,
@@ -54,6 +56,8 @@ class OrderController extends Controller
             'items' => $orders->items($order->id),
             'payments' => $payments->findByOrder($order->id),
             'tickets' => (new TicketRepository())->byOrder($order->id),
+            'refunds' => $refundService->orderRefunds($order->id),
+            'canRefund' => $refundService->canRequest($order->id),
         ]);
     }
 

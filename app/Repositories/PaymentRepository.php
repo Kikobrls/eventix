@@ -106,6 +106,22 @@ class PaymentRepository extends BaseRepository
         return $stmt->fetch() ?: null;
     }
 
+    public function updateGatewayMeta(int $id, string $snapToken, string $redirectUrl): void
+    {
+        $this->execute(
+            'UPDATE payments SET snap_token = ?, redirect_url = ? WHERE id = ?',
+            [$snapToken, $redirectUrl, $id]
+        );
+    }
+
+    public function hasOpenGatewayPayment(int $orderId): bool
+    {
+        return (bool) $this->fetchColumn(
+            "SELECT COUNT(*) FROM payments WHERE order_id = ? AND method = 'gateway' AND status = 'pending'",
+            [$orderId]
+        );
+    }
+
     public function recordWebhook(string $provider, string $externalId, string $payload, ?string $signature, bool $valid): bool
     {
         $stmt = $this->pdo->prepare(
@@ -136,6 +152,14 @@ class PaymentRepository extends BaseRepository
         $this->execute(
             "UPDATE payments SET status = 'failed', notes = ? WHERE order_id = ? AND status IN ('pending','waiting_verification')",
             [$reason, $orderId]
+        );
+    }
+
+    public function refundForOrder(int $orderId): void
+    {
+        $this->execute(
+            "UPDATE payments SET status = 'refunded' WHERE order_id = ? AND status = 'paid'",
+            [$orderId]
         );
     }
 

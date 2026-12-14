@@ -10,7 +10,7 @@
         <h6>Rekap pendapatan harian berdasarkan tanggal pembayaran</h6>
     </div>
     <div class="page-btn">
-        <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/export?' . http_build_query(['type' => 'sales', 'from' => $from, 'to' => $to])) ?>">Ekspor CSV</a>
+        <?php $exportType = 'sales'; include __DIR__ . '/_export.php'; ?>
     </div>
 </div>
 
@@ -26,10 +26,8 @@
                 <input class="form-control" type="date" name="to" value="<?= e($to) ?>">
             </div>
             <button class="btn btn-primary" type="submit">Tampilkan</button>
-            <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/events') ?>">Laporan Event</a>
-            <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/payments') ?>">Laporan Pembayaran</a>
-            <a class="btn btn-outline-secondary" href="<?= url('/admin/reports/checkins') ?>">Laporan Check-in</a>
         </form>
+        <?php include __DIR__ . '/_tabs.php'; ?>
     </div>
 </div>
 

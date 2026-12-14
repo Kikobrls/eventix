@@ -17,7 +17,8 @@ $logoUrl = preg_match('#^https?://#i', (string) $logo) ? $logo : base_url($logo)
     <title><?= e($title ?? $appName) ?></title>
     <link rel="shortcut icon" href="<?= asset('img/eventtix-favicon.svg') ?>">
     <link rel="stylesheet" href="<?= asset('css/bootstrap.min.css') ?>">
-    <link rel="stylesheet" href="<?= asset('css/eventtix.css') ?>">
+    <?php $cssVersion = @filemtime(BASE_PATH . '/assets/css/eventtix.css') ?: time(); ?>
+    <link rel="stylesheet" href="<?= asset('css/eventtix.css') . '?v=' . $cssVersion ?>">
 </head>
 <body class="etx-public">
 <nav class="navbar navbar-expand-lg etx-navbar sticky-top">
@@ -25,7 +26,7 @@ $logoUrl = preg_match('#^https?://#i', (string) $logo) ? $logo : base_url($logo)
         <a class="navbar-brand d-flex align-items-center" href="<?= url('/') ?>">
             <img src="<?= e($logoUrl) ?>" alt="<?= e($appName) ?>">
         </a>
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#etxNav">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#etxNav">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="etxNav">

@@ -85,6 +85,17 @@ CREATE TABLE events (
     INDEX idx_events_search (title, city)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE event_officers (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    event_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_event_officers_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+    CONSTRAINT fk_event_officers_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_event_officers (event_id, user_id),
+    INDEX idx_event_officers_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE ticket_types (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     event_id INT UNSIGNED NOT NULL,
@@ -150,6 +161,8 @@ CREATE TABLE payments (
     method ENUM('manual','gateway','cash') NOT NULL DEFAULT 'manual',
     provider VARCHAR(50) NULL,
     reference VARCHAR(100) NULL,
+    snap_token VARCHAR(255) NULL,
+    redirect_url VARCHAR(500) NULL,
     amount DECIMAL(14,2) NOT NULL,
     status ENUM('pending','waiting_verification','paid','rejected','failed','expired','refunded') NOT NULL DEFAULT 'pending',
     paid_at DATETIME NULL,

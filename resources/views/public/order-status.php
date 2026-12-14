@@ -48,7 +48,10 @@
     <div class="etx-card mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h5 class="font-weight-bold mb-0">E-Ticket Anda</h5>
-            <a class="btn etx-btn-outline btn-sm" href="<?= url('/ticket/' . $order->code . '/print') ?>" target="_blank">Cetak Semua</a>
+            <div>
+                <a class="btn etx-btn-outline btn-sm" href="<?= url('/ticket/' . $order->code . '/print') ?>" target="_blank">Cetak Semua</a>
+                <a class="btn etx-btn-primary btn-sm" href="<?= url('/ticket/' . $order->code . '/pdf') ?>">Unduh PDF</a>
+            </div>
         </div>
         <?php foreach ($tickets as $ticket): ?>
             <div class="d-flex justify-content-between align-items-center border-bottom py-3">

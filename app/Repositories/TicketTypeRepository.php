@@ -63,6 +63,11 @@ class TicketTypeRepository extends BaseRepository
         $this->execute('UPDATE ticket_types SET sold = sold + ? WHERE id = ?', [$qty, $id]);
     }
 
+    public function decrementSold(int $id, int $qty): void
+    {
+        $this->execute('UPDATE ticket_types SET sold = GREATEST(0, sold - ?) WHERE id = ?', [$qty, $id]);
+    }
+
     public function create(array $data): int
     {
         $stmt = $this->pdo->prepare(

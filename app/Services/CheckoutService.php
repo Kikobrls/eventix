@@ -123,7 +123,7 @@ class CheckoutService
                 $this->orders->addItem($orderId, $item);
             }
 
-            $provider = $paymentMethod === 'gateway' ? ($paymentProvider ?? 'MockPay') : null;
+            $provider = $paymentMethod === 'gateway' ? ($paymentProvider ?? 'Midtrans') : null;
             $reference = $paymentMethod === 'gateway' ? 'PAY-' . strtoupper(bin2hex(random_bytes(5))) : null;
             $paymentId = $this->payments->create($orderId, [
                 'method' => $paymentMethod,

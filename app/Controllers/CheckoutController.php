@@ -6,7 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Session;
-use App\Core\Validator;
+use App\Validators\Validator;
 use App\Repositories\EventRepository;
 use App\Repositories\OrderRepository;
 use App\Repositories\PaymentRepository;
@@ -89,10 +89,12 @@ class CheckoutController extends Controller
             $this->back();
         }
 
+        $windowMinutes = max(30, (int) (new SettingRepository())->get('payment_window_minutes', '120'));
+
         Session::put('_order_access', [
             'order_id' => $result['order_id'],
             'email' => $data['email'],
-            'expires_at' => time() + 7200,
+            'expires_at' => time() + $windowMinutes * 60,
         ]);
 
         (new \App\Services\ActivityService())->record(

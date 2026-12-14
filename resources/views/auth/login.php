@@ -22,12 +22,14 @@ $errors = errors();
             <input type="email" name="email" id="loginEmail" value="<?= e(old('email')) ?>" placeholder="nama@eventtix.test" required autofocus>
         </div>
     </div>
-    <div class="form-login pass-group">
+    <div class="form-login">
         <label for="loginPassword">Password</label>
-        <input type="password" name="password" id="loginPassword" placeholder="Masukkan password" required>
-        <span class="toggle-password" data-target="loginPassword" style="cursor:pointer;">
-            <i class="fas fa-eye"></i> <span class="small">Lihat</span>
-        </span>
+        <div class="pass-field">
+            <input type="password" name="password" id="loginPassword" placeholder="Masukkan password" required>
+            <button type="button" class="pwd-toggle" data-target="loginPassword" aria-label="Tampilkan password" aria-pressed="false">
+                <i class="fas fa-eye"></i>
+            </button>
+        </div>
     </div>
     <div class="form-login">
         <button type="submit" class="btn btn-login">Masuk</button>
@@ -40,12 +42,15 @@ $errors = errors();
 
 <?php $pageScripts = <<<'HTML'
 <script>
-document.querySelectorAll('.toggle-password').forEach(function (el) {
+document.querySelectorAll('.pwd-toggle').forEach(function (el) {
     el.addEventListener('click', function () {
         var input = document.getElementById(el.dataset.target);
         if (!input) return;
-        input.type = input.type === 'password' ? 'text' : 'password';
-        el.querySelector('.small').textContent = input.type === 'password' ? 'Lihat' : 'Tutup';
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        el.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+        el.setAttribute('aria-pressed', show ? 'true' : 'false');
+        el.querySelector('i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
     });
 });
 </script>

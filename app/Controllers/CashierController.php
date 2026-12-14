@@ -6,7 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Controller;
-use App\Core\Validator;
+use App\Validators\Validator;
 use App\Repositories\EventRepository;
 use App\Repositories\OrderRepository;
 use App\Repositories\TicketRepository;

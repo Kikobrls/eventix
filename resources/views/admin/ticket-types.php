@@ -73,9 +73,9 @@ $toLocal = static function (?string $datetime): string {
                             </div>
                         </div>
                     </div>
-                    <div class="custom-control custom-checkbox mb-3">
-                        <input type="checkbox" class="custom-control-input" id="newTypeActive" name="is_active" value="1" checked>
-                        <label class="custom-control-label" for="newTypeActive">Aktif dijual</label>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="newTypeActive" name="is_active" value="1" checked>
+                        <label class="form-check-label" for="newTypeActive">Aktif dijual</label>
                     </div>
                     <input type="hidden" name="sort_order" value="<?= count($ticketTypes) ?>">
                     <button class="btn btn-primary btn-block" type="submit">Tambah Tiket</button>
@@ -106,7 +106,7 @@ $toLocal = static function (?string $datetime): string {
                                     <td><?= $type->sold ?> <span class="small text-muted">(sisa <?= $type->available() ?>)</span></td>
                                     <td><span class="badges <?= $type->isActive ? 'bg-lightgreen' : 'bg-lightgrey' ?>"><?= $type->isActive ? 'Aktif' : 'Nonaktif' ?></span></td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-primary" type="button" data-toggle="modal" data-target="#typeModal<?= $type->id ?>">Ubah</button>
+                                        <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#typeModal<?= $type->id ?>">Ubah</button>
                                         <form method="post" action="<?= url('/admin/ticket-types/' . $type->id . '/delete') ?>" class="d-inline" onsubmit="return confirm('Hapus jenis tiket ini?');">
                                             <?= csrf_field() ?>
                                             <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
@@ -118,7 +118,7 @@ $toLocal = static function (?string $datetime): string {
                                                     <?= csrf_field() ?>
                                                     <div class="modal-header">
                                                         <h5 class="modal-title">Ubah <?= e($type->name) ?></h5>
-                                                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                                        <button type="button" class="close" data-bs-dismiss="modal">&times;</button>
                                                     </div>
                                                     <div class="modal-body">
                                                         <div class="form-group">
@@ -167,14 +167,14 @@ $toLocal = static function (?string $datetime): string {
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div class="custom-control custom-checkbox">
-                                                            <input type="checkbox" class="custom-control-input" id="typeActive<?= $type->id ?>"
+                                                        <div class="form-check">
+                                                            <input type="checkbox" class="form-check-input" id="typeActive<?= $type->id ?>"
                                                                    name="is_active" value="1" <?= $type->isActive ? 'checked' : '' ?>>
-                                                            <label class="custom-control-label" for="typeActive<?= $type->id ?>">Aktif dijual</label>
+                                                            <label class="form-check-label" for="typeActive<?= $type->id ?>">Aktif dijual</label>
                                                         </div>
                                                     </div>
                                                     <div class="modal-footer">
-                                                        <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Batal</button>
+                                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
                                                         <button type="submit" class="btn btn-primary">Simpan</button>
                                                     </div>
                                                 </form>

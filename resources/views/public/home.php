@@ -1,115 +1,191 @@
 <?php
-/** @var array $featured */
-/** @var array $upcoming */
-/** @var array $categories */
-/** @var array $stats */
-$categories = array_values(array_filter($categories, static fn ($c) => (int) $c['is_active'] === 1));
+/** @var array $events */
 ?>
-<section class="etx-hero mb-5">
-    <div class="row align-items-center position-relative">
-        <div class="col-lg-7">
-            <span class="etx-badge mb-3" style="background:rgba(255,255,255,.16);color:#fff;">Satu platform, semua kebutuhan tiket</span>
-            <h1>Temukan event favoritmu,<br>pesan tiket dalam hitungan menit.</h1>
-            <p class="mt-3 mb-4">Pesan tanpa membuat akun, bayar via transfer atau gateway, lalu masuk cukup dengan QR Code. E-ticket langsung dikirim ke email.</p>
-            <form class="d-flex" method="get" action="<?= url('/events') ?>">
-                <input class="form-control" type="search" name="q" placeholder="Cari konser, seminar, workshop..." aria-label="Cari event">
-                <button class="btn etx-btn-primary" type="submit">Cari Event</button>
+<section class="etx-home-head mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end" style="gap:16px;">
+        <div>
+            <h1 class="etx-section-title mb-1">Event yang Tersedia</h1>
+            <p class="etx-section-sub mb-0">Geser untuk melihat event yang sedang membuka penjualan tiket.</p>
+        </div>
+        <div class="d-flex align-items-center" style="gap:10px;">
+            <form class="etx-home-search" method="get" action="<?= url('/events') ?>">
+                <input class="form-control" type="search" name="q" placeholder="Cari event..." aria-label="Cari event">
+                <button class="btn etx-btn-primary" type="submit">Cari</button>
             </form>
-            <div class="d-flex flex-wrap mt-4" style="gap:20px;">
-                <div><strong class="d-block" style="font-size:22px;"><?= number_format($stats['events'], 0, ',', '.') ?></strong><span class="small" style="opacity:.75;">Event terdaftar</span></div>
-                <div><strong class="d-block" style="font-size:22px;"><?= number_format($stats['tickets_sold'], 0, ',', '.') ?></strong><span class="small" style="opacity:.75;">Tiket terjual</span></div>
-                <div><strong class="d-block" style="font-size:22px;"><?= number_format($stats['checked_in'], 0, ',', '.') ?></strong><span class="small" style="opacity:.75;">Tiket check-in</span></div>
-            </div>
-        </div>
-        <div class="col-lg-5 d-none d-lg-block text-right position-relative">
-            <img src="<?= asset('img/product/product29.jpg') ?>" alt="Event unggulan" style="width:82%;border-radius:18px;transform:rotate(3deg);box-shadow:0 24px 50px rgba(0,0,0,.35);">
+            <a href="<?= url('/events') ?>" class="btn etx-btn-outline d-none d-sm-inline-block">Semua Event</a>
         </div>
     </div>
 </section>
 
-<section class="mb-5">
-    <div class="d-flex justify-content-between align-items-end mb-3">
-        <div>
-            <h2 class="etx-section-title">Event Unggulan</h2>
-            <p class="etx-section-sub mb-0">Pilihan acara paling ditunggu dari penyelenggara.</p>
-        </div>
-        <a href="<?= url('/events') ?>" class="btn etx-btn-outline btn-sm">Semua Event</a>
+<?php if ($events === []): ?>
+    <div class="etx-card text-center py-5">
+        <h5 class="mb-2">Belum ada event</h5>
+        <p class="text-muted mb-0">Event yang dipublikasikan akan tampil di sini.</p>
     </div>
-    <div class="row">
-        <?php if ($featured === []): ?>
-            <div class="col-12"><div class="alert alert-info mb-0">Belum ada event unggulan saat ini.</div></div>
-        <?php endif; ?>
-        <?php foreach ($featured as $event): ?>
-            <div class="col-md-6 col-lg-4 mb-4">
-                <?php require BASE_PATH . '/resources/views/partials/event-card.php'; ?>
-            </div>
-        <?php endforeach; ?>
-    </div>
-</section>
-
-<?php if ($categories !== []): ?>
-<section class="mb-5">
-    <h2 class="etx-section-title">Kategori</h2>
-    <p class="etx-section-sub">Temukan event sesuai minatmu.</p>
-    <div class="row">
-        <?php foreach ($categories as $category): ?>
-            <div class="col-6 col-md-3 mb-3">
-                <a class="etx-category" href="<?= url('/events?category=' . urlencode($category['slug'])) ?>">
-                    <?= e($category['name']) ?>
-                    <span class="d-block small text-muted mt-1"><?= (int) $category['event_count'] ?> event</span>
-                </a>
-            </div>
-        <?php endforeach; ?>
-    </div>
-</section>
-<?php endif; ?>
-
-<section class="mb-5">
-    <div class="d-flex justify-content-between align-items-end mb-3">
-        <div>
-            <h2 class="etx-section-title">Event Mendatang</h2>
-            <p class="etx-section-sub mb-0">Jadwal terdekat yang masih membuka penjualan tiket.</p>
-        </div>
-    </div>
-    <div class="row">
-        <?php if ($upcoming === []): ?>
-            <div class="col-12"><div class="alert alert-info mb-0">Belum ada event yang dipublikasikan.</div></div>
-        <?php endif; ?>
-        <?php foreach ($upcoming as $event): ?>
-            <div class="col-md-6 col-lg-4 mb-4">
-                <?php require BASE_PATH . '/resources/views/partials/event-card.php'; ?>
-            </div>
-        <?php endforeach; ?>
-    </div>
-</section>
-
-<section class="etx-card mb-4">
-    <div class="row align-items-center">
-        <div class="col-lg-4 mb-3 mb-lg-0">
-            <h2 class="etx-section-title mb-2">Cara Pesan Tiket</h2>
-            <p class="etx-section-sub mb-0">Empat langkah, tanpa akun, tanpa antre.</p>
-        </div>
-        <div class="col-lg-8">
-            <div class="row">
-                <?php
-                $steps = [
-                    ['01', 'Pilih event', 'Buka detail event dan tentukan jenis tiket.'],
-                    ['02', 'Isi data', 'Nama, email, dan nomor WhatsApp aktif.'],
-                    ['03', 'Bayar', 'Transfer manual atau payment gateway.'],
-                    ['04', 'Terima tiket', 'QR Code dikirim ke email dan bisa dicetak.'],
-                ];
-                foreach ($steps as $step): ?>
-                    <div class="col-sm-6 mb-3">
-                        <div class="etx-timeline-step mb-0">
-                            <div class="num"><?= $step[0] ?></div>
-                            <div>
-                                <strong class="d-block"><?= $step[1] ?></strong>
-                                <span class="small text-muted"><?= $step[2] ?></span>
+<?php else: ?>
+    <section class="etx-slider" data-etx-slider>
+        <div class="etx-slider-viewport">
+            <div class="etx-slider-track">
+                <?php foreach ($events as $event): ?>
+                    <?php
+                    $description = trim(strip_tags((string) $event->description));
+                    if ($description === '') {
+                        $description = 'Detail lengkap event ini bisa kamu lihat di halaman event.';
+                    }
+                    ?>
+                    <div class="etx-slide">
+                        <div class="etx-event-hero" style="background-image:url('<?= e($event->posterUrl()) ?>');">
+                            <div class="etx-event-hero-body">
+                                <span class="etx-badge mb-2"><?= e($event->categoryName ?? 'Event') ?></span>
+                                <h2 class="etx-event-hero-title">
+                                    <a href="<?= url('/events/' . $event->slug) ?>"><?= e($event->title) ?></a>
+                                </h2>
+                                <div class="etx-meta mb-3">
+                                    <img src="<?= asset('img/icons/datepicker.svg') ?>" alt="">
+                                    <?= e($event->dateRangeLabel()) ?>
+                                </div>
+                                <p class="etx-event-hero-desc"><?= e(mb_strimwidth($description, 0, 320, '…')) ?></p>
+                                <a class="btn etx-btn-primary px-4" href="<?= url('/events/' . $event->slug) ?>">Lihat Detail</a>
                             </div>
                         </div>
                     </div>
                 <?php endforeach; ?>
             </div>
         </div>
-    </div>
-</section>
+        <button class="etx-slider-nav etx-slider-prev" type="button" aria-label="Event sebelumnya" data-etx-prev>
+            <span aria-hidden="true">&#8249;</span>
+        </button>
+        <button class="etx-slider-nav etx-slider-next" type="button" aria-label="Event berikutnya" data-etx-next>
+            <span aria-hidden="true">&#8250;</span>
+        </button>
+        <div class="etx-slider-dots" data-etx-dots></div>
+    </section>
+<?php endif; ?>
+
+<script>
+(function () {
+    var slider = document.querySelector('[data-etx-slider]');
+    if (!slider) {
+        return;
+    }
+    var track = slider.querySelector('.etx-slider-track');
+    var slides = Array.prototype.slice.call(track.children);
+    var prev = slider.querySelector('[data-etx-prev]');
+    var next = slider.querySelector('[data-etx-next]');
+    var dotsWrap = slider.querySelector('[data-etx-dots]');
+    var index = 0;
+    var timer = null;
+
+    function maxIndex() {
+        return Math.max(0, slides.length - 1);
+    }
+
+    function step() {
+        if (slides.length < 2) {
+            return 0;
+        }
+        return slides[1].getBoundingClientRect().left - slides[0].getBoundingClientRect().left;
+    }
+
+    function buildDots() {
+        dotsWrap.innerHTML = '';
+        for (var i = 0; i <= maxIndex(); i++) {
+            var dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'etx-slider-dot';
+            dot.setAttribute('aria-label', 'Ke slide ' + (i + 1));
+            dot.addEventListener('click', (function (target) {
+                return function () {
+                    go(target);
+                    restart();
+                };
+            })(i));
+            dotsWrap.appendChild(dot);
+        }
+    }
+
+    function render() {
+        var limit = maxIndex();
+        if (index > limit) {
+            index = limit;
+        }
+        if (index < 0) {
+            index = 0;
+        }
+        track.style.transform = 'translate3d(' + (-index * step()) + 'px, 0, 0)';
+        var dots = dotsWrap.children;
+        for (var i = 0; i < dots.length; i++) {
+            dots[i].classList.toggle('active', i === index);
+        }
+        var single = limit === 0;
+        prev.style.display = single ? 'none' : '';
+        next.style.display = single ? 'none' : '';
+        dotsWrap.style.display = single ? 'none' : '';
+    }
+
+    function go(target) {
+        index = target > maxIndex() ? 0 : (target < 0 ? maxIndex() : target);
+        render();
+    }
+
+    function advance() {
+        go(index >= maxIndex() ? 0 : index + 1);
+    }
+
+    function start() {
+        if (timer || maxIndex() === 0) {
+            return;
+        }
+        timer = window.setInterval(advance, 6000);
+    }
+
+    function stop() {
+        window.clearInterval(timer);
+        timer = null;
+    }
+
+    function restart() {
+        stop();
+        start();
+    }
+
+    prev.addEventListener('click', function () {
+        go(index - 1);
+        restart();
+    });
+    next.addEventListener('click', function () {
+        go(index + 1);
+        restart();
+    });
+    slider.addEventListener('mouseenter', stop);
+    slider.addEventListener('mouseleave', start);
+    slider.addEventListener('focusin', stop);
+    slider.addEventListener('focusout', start);
+
+    var startX = null;
+    slider.addEventListener('pointerdown', function (event) {
+        startX = event.clientX;
+    });
+    slider.addEventListener('pointerup', function (event) {
+        if (startX === null) {
+            return;
+        }
+        var delta = event.clientX - startX;
+        startX = null;
+        if (Math.abs(delta) < 40) {
+            return;
+        }
+        go(delta < 0 ? index + 1 : index - 1);
+        restart();
+    });
+    slider.addEventListener('pointercancel', function () {
+        startX = null;
+    });
+
+    window.addEventListener('resize', render);
+
+    buildDots();
+    render();
+    start();
+})();
+</script>

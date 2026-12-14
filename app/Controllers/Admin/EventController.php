@@ -6,12 +6,13 @@ namespace App\Controllers\Admin;
 
 use App\Core\Auth;
 use App\Core\Controller;
-use App\Core\Validator;
+use App\Validators\Validator;
 use App\Repositories\CategoryRepository;
 use App\Repositories\EventRepository;
 use App\Repositories\SettingRepository;
 use App\Services\UploadService;
 use App\Support\DateInput;
+use App\Support\Slug;
 use App\Support\Status;
 use RuntimeException;
 
@@ -176,17 +177,11 @@ class EventController extends Controller
     private function uniqueSlug(string $title, ?int $exceptId = null): string
     {
         $repository = new EventRepository();
-        $base = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', $title) ?? '', '-'));
-        if ($base === '') {
-            $base = 'event';
-        }
-        $slug = $base;
-        $suffix = 2;
-        while ($repository->slugExists($slug, $exceptId)) {
-            $slug = $base . '-' . $suffix;
-            $suffix++;
-        }
-        return $slug;
+        return Slug::unique(
+            $title,
+            static fn (string $slug): bool => $repository->slugExists($slug, $exceptId),
+            'event'
+        );
     }
 
     private function handlePoster(?string $existing): ?string

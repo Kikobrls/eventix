@@ -74,10 +74,10 @@ $get = static fn (string $key, string $default = ''): string => (string) ($setti
                             </div>
                         </div>
                     </div>
-                    <div class="custom-control custom-checkbox mb-3">
-                        <input type="checkbox" class="custom-control-input" id="gatewayEnabled" name="gateway_enabled" value="1"
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="gatewayEnabled" name="gateway_enabled" value="1"
                             <?= $get('gateway_enabled', '0') === '1' ? 'checked' : '' ?>>
-                        <label class="custom-control-label" for="gatewayEnabled">Aktifkan payment gateway pada checkout</label>
+                        <label class="form-check-label" for="gatewayEnabled">Aktifkan payment gateway pada checkout</label>
                     </div>
                     <div class="form-group mb-0">
                         <label>Prefix Invoice</label>

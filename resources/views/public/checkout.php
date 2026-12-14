@@ -75,18 +75,18 @@ $serviceFee = (float) ($settings->get('service_fee', '0') ?? 0);
 
             <div class="etx-card mb-4">
                 <h5 class="font-weight-bold mb-3">3. Metode Pembayaran</h5>
-                <div class="custom-control custom-radio mb-2">
-                    <input type="radio" id="pmManual" name="payment_method" class="custom-control-input" value="manual" <?= old('payment_method', 'manual') === 'manual' ? 'checked' : '' ?>>
-                    <label class="custom-control-label" for="pmManual">
+                <div class="form-check mb-2">
+                    <input type="radio" id="pmManual" name="payment_method" class="form-check-input" value="manual" <?= old('payment_method', 'manual') === 'manual' ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="pmManual">
                         <strong>Transfer Manual</strong><br>
                         <span class="small text-muted">Transfer ke rekening penyelenggara, unggah bukti, lalu tunggu verifikasi admin.</span>
                     </label>
                 </div>
-                <div class="custom-control custom-radio">
-                    <input type="radio" id="pmGateway" name="payment_method" class="custom-control-input" value="gateway" <?= old('payment_method') === 'gateway' ? 'checked' : '' ?>>
-                    <label class="custom-control-label" for="pmGateway">
+                <div class="form-check">
+                    <input type="radio" id="pmGateway" name="payment_method" class="form-check-input" value="gateway" <?= old('payment_method') === 'gateway' ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="pmGateway">
                         <strong>Payment Gateway</strong><br>
-                        <span class="small text-muted">Pembayaran diverifikasi otomatis melalui notifikasi gateway.</span>
+                        <span class="small text-muted">Pembayaran diverifikasi otomatis melalui Midtrans (kartu, VA, e-wallet, QRIS).</span>
                     </label>
                 </div>
             </div>

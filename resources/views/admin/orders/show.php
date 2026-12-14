@@ -4,6 +4,8 @@
 /** @var array $items */
 /** @var array $payments */
 /** @var array $tickets */
+/** @var array $refunds */
+/** @var bool $canRefund */
 ?>
 <div class="page-header">
     <div>
@@ -119,6 +121,47 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Refund</div>
+            <div class="card-body">
+                <?php if ($refunds === []): ?>
+                    <p class="text-muted small">Belum ada pengajuan refund untuk pesanan ini.</p>
+                <?php else: ?>
+                    <div class="table-responsive mb-3">
+                        <table class="table mb-0">
+                            <thead><tr><th>Nominal</th><th>Alasan</th><th>Status</th><th>Waktu</th></tr></thead>
+                            <tbody>
+                                <?php foreach ($refunds as $refund): ?>
+                                    <tr>
+                                        <td><?= e(money($refund['amount'])) ?></td>
+                                        <td class="small"><?= e($refund['reason']) ?></td>
+                                        <td><?= status_badge($refund['status']) ?></td>
+                                        <td class="small text-muted"><?= e(datetime_id($refund['created_at'])) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($canRefund): ?>
+                    <form method="post" action="<?= url('/admin/orders/' . $order->id . '/refunds') ?>" onsubmit="return confirm('Ajukan refund penuh untuk pesanan ini?');">
+                        <?= csrf_field() ?>
+                        <div class="form-group">
+                            <label class="small">Alasan refund <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="reason" rows="2" maxlength="255" required placeholder="Contoh: event dibatalkan oleh penyelenggara"></textarea>
+                            <small class="text-muted">Refund bersifat penuh sebesar <?= e(money($order->total)) ?> dan menunggu persetujuan sebelum dana dikembalikan.</small>
+                        </div>
+                        <button class="btn btn-outline-danger" type="submit">Ajukan Refund</button>
+                    </form>
+                <?php elseif ($order->status === 'refunded'): ?>
+                    <p class="small text-muted mb-0">Pesanan ini sudah direfund. Tiket dan pembayaran terkait telah dibatalkan.</p>
+                <?php elseif ($order->status === 'paid'): ?>
+                    <p class="small text-muted mb-0">Refund tidak tersedia karena sudah ada tiket yang digunakan.</p>
+                <?php endif; ?>
             </div>
         </div>
     </div>

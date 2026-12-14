@@ -18,6 +18,8 @@ if (!function_exists('status_meta')) {
             'pending' => ['bg-lightyellow', 'Menunggu Pembayaran'],
             'awaiting_verification' => ['bg-lightpurple', 'Menunggu Verifikasi'],
             'waiting_verification' => ['bg-lightpurple', 'Menunggu Verifikasi'],
+            'requested' => ['bg-lightyellow', 'Diajukan'],
+            'approved' => ['bg-lightpurple', 'Disetujui'],
             'paid' => ['bg-lightgreen', 'Lunas'],
             'expired' => ['bg-lightgrey', 'Kedaluwarsa'],
             'cancelled' => ['bg-lightred', 'Dibatalkan'],

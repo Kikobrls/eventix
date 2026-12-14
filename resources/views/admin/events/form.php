@@ -9,7 +9,13 @@ $value = static function (string $key, ?string $fallback = null) use ($isEdit, $
         return $old;
     }
     if ($isEdit && $event !== null) {
-        return $event->{$key} ?? $fallback;
+        // Model Event memakai properti camelCase (startDate), sedangkan form
+        // memakai nama kolom snake_case (start_date).
+        $property = lcfirst(str_replace('_', '', ucwords($key, '_')));
+        $current = $event->{$property} ?? null;
+        if ($current !== null && $current !== '') {
+            return $current;
+        }
     }
     return $fallback;
 };
@@ -140,10 +146,10 @@ $toLocal = static function (?string $datetime): string {
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="custom-control custom-checkbox mb-3">
-                        <input type="checkbox" class="custom-control-input" id="isFeatured" name="is_featured" value="1"
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="isFeatured" name="is_featured" value="1"
                             <?= $value('is_featured', '0') ? 'checked' : '' ?>>
-                        <label class="custom-control-label" for="isFeatured">Tampilkan sebagai event unggulan</label>
+                        <label class="form-check-label" for="isFeatured">Tampilkan sebagai event unggulan</label>
                     </div>
                     <div class="form-group">
                         <label>Poster</label>

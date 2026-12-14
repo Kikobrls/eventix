@@ -79,6 +79,14 @@ class UserRepository extends BaseRepository
         $this->execute('UPDATE users SET last_login_at = NOW() WHERE id = ?', [$id]);
     }
 
+    public function updateProfile(int $id, string $name, string $email, ?string $phone, ?string $avatar): void
+    {
+        $this->execute(
+            'UPDATE users SET name = ?, email = ?, phone = ?, avatar = ? WHERE id = ?',
+            [$name, $email, $phone, $avatar, $id]
+        );
+    }
+
     public function setActive(int $id, bool $active): void
     {
         $this->pdo->prepare('UPDATE users SET is_active = ? WHERE id = ?')->execute([$active ? 1 : 0, $id]);
@@ -114,5 +122,29 @@ class UserRepository extends BaseRepository
     {
         $this->pdo->prepare('UPDATE users SET password_hash = ?, reset_token = NULL, reset_expires_at = NULL WHERE id = ?')
             ->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+    }
+
+    public function assignedEventIds(int $userId): array
+    {
+        $rows = $this->fetchAll('SELECT event_id FROM event_officers WHERE user_id = ?', [$userId]);
+        return array_map(static fn ($row) => (int) $row['event_id'], $rows);
+    }
+
+    public function saveEventAssignments(int $userId, array $eventIds): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->execute('DELETE FROM event_officers WHERE user_id = ?', [$userId]);
+            $stmt = $this->pdo->prepare('INSERT IGNORE INTO event_officers (event_id, user_id) VALUES (?, ?)');
+            foreach (array_unique(array_map('intval', $eventIds)) as $eventId) {
+                if ($eventId > 0) {
+                    $stmt->execute([$eventId, $userId]);
+                }
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
     }
 }

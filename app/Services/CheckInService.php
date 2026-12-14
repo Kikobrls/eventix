@@ -6,24 +6,27 @@ namespace App\Services;
 
 use App\Core\Database;
 use App\Repositories\CheckInRepository;
+use App\Repositories\EventRepository;
 use App\Repositories\TicketRepository;
 
 class CheckInService
 {
     private TicketRepository $tickets;
     private CheckInRepository $checkIns;
+    private EventRepository $events;
 
     public function __construct()
     {
         $this->tickets = new TicketRepository();
         $this->checkIns = new CheckInRepository();
+        $this->events = new EventRepository();
     }
 
     /**
      * Validasi tiket dalam satu transaksi database (atomic check-in).
      * Hasil: valid | duplicate | invalid | not_found.
      */
-    public function scan(string $rawCode, int $officerId, ?int $eventId = null): array
+    public function scan(string $rawCode, int $officerId, ?int $eventId = null, bool $restrictToAssigned = false): array
     {
         $token = preg_replace('/^EVTIX:/i', '', trim($rawCode));
         $ip = $_SERVER['REMOTE_ADDR'] ?? null;
@@ -52,6 +55,18 @@ class CheckInService
             }
 
             $ticketEventId = (int) $ticket['event_id'];
+            if ($restrictToAssigned && !$this->events->isAssignedTo($ticketEventId, $officerId)) {
+                $this->checkIns->record([
+                    'ticket_id' => (int) $ticket['id'],
+                    'event_id' => $ticketEventId,
+                    'officer_id' => $officerId,
+                    'result' => 'invalid',
+                    'notes' => 'Petugas tidak ditugaskan pada event ini',
+                    'ip' => $ip,
+                ]);
+                Database::commit();
+                return ['result' => 'invalid', 'message' => 'Anda tidak ditugaskan pada event tiket ini.', 'ticket' => $ticket];
+            }
             if ($eventId !== null && $ticketEventId !== $eventId) {
                 $this->checkIns->record([
                     'ticket_id' => (int) $ticket['id'],
@@ -143,8 +158,18 @@ class CheckInService
         return $this->checkIns->recent($limit, $eventId);
     }
 
+    public function recentForOfficer(int $officerId, int $limit = 20, ?int $eventId = null): array
+    {
+        return $this->checkIns->recentForOfficer($officerId, $limit, $eventId);
+    }
+
     public function countToday(?int $eventId = null): int
     {
         return $this->checkIns->countToday($eventId);
+    }
+
+    public function countTodayForOfficer(int $officerId, ?int $eventId = null): int
+    {
+        return $this->checkIns->countTodayForOfficer($officerId, $eventId);
     }
 }

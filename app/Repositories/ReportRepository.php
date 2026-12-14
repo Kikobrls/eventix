@@ -113,12 +113,45 @@ class ReportRepository extends BaseRepository
     public function cashierSales(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT u.name AS cashier_name, COUNT(o.id) AS order_count, COALESCE(SUM(o.total),0) AS revenue
-             FROM orders o JOIN users u ON u.id = o.user_id
+            "SELECT u.id, u.name AS cashier_name, COUNT(DISTINCT o.id) AS order_count,
+                COALESCE(SUM(x.qty),0) AS ticket_qty, COALESCE(SUM(o.total),0) AS revenue
+             FROM orders o
+             JOIN users u ON u.id = o.user_id
+             JOIN (SELECT order_id, SUM(qty) AS qty FROM order_items GROUP BY order_id) x ON x.order_id = o.id
              WHERE o.channel = 'offline' AND o.status = 'paid' AND DATE(o.paid_at) BETWEEN ? AND ?
              GROUP BY u.id, u.name ORDER BY revenue DESC"
         );
         $stmt->execute([$from, $to]);
+        return $stmt->fetchAll();
+    }
+
+    public function cashierReport(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT u.id, u.name, COUNT(DISTINCT o.id) AS order_count,
+                COALESCE(SUM(x.qty),0) AS ticket_qty, COALESCE(SUM(o.total),0) AS revenue,
+                COALESCE(SUM(o.total) / GREATEST(COUNT(DISTINCT o.id), 1), 0) AS average_order
+             FROM orders o
+             JOIN users u ON u.id = o.user_id
+             JOIN (SELECT order_id, SUM(qty) AS qty FROM order_items GROUP BY order_id) x ON x.order_id = o.id
+             WHERE o.channel = 'offline' AND o.status = 'paid' AND DATE(o.paid_at) BETWEEN ? AND ?
+             GROUP BY u.id, u.name ORDER BY revenue DESC"
+        );
+        $stmt->execute([$from, $to]);
+        return $stmt->fetchAll();
+    }
+
+    public function cashierOrders(string $from, string $to, int $userId): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT o.id, o.code, o.customer_name, o.total, o.paid_at, o.created_at,
+                (SELECT COALESCE(SUM(oi.qty),0) FROM order_items oi WHERE oi.order_id = o.id) AS ticket_qty
+             FROM orders o
+             WHERE o.user_id = ? AND o.channel = 'offline' AND o.status = 'paid'
+               AND DATE(o.paid_at) BETWEEN ? AND ?
+             ORDER BY o.paid_at DESC"
+        );
+        $stmt->execute([$userId, $from, $to]);
         return $stmt->fetchAll();
     }
 

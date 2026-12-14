@@ -22,11 +22,13 @@ $router->get('/order/{code}', 'CheckoutController@show');
 $router->get('/payment/{code}', 'PaymentController@instructions');
 $router->post('/payment/{code}/proof', 'PaymentController@uploadProof');
 $router->get('/payment/{code}/gateway', 'PaymentController@gateway');
-$router->post('/payment/{code}/gateway/pay', 'PaymentController@gatewayPay');
-$router->post('/webhook/mockpay', 'PaymentController@webhook', [], false);
+$router->get('/payment/{code}/gateway/finish', 'PaymentController@gatewayFinish');
+$router->post('/webhook/midtrans', 'PaymentController@webhook', [], false);
 
 $router->get('/ticket/{code}/print', 'TicketController@printAll');
+$router->get('/ticket/{code}/pdf', 'TicketController@pdfAll');
 $router->get('/ticket/{code}/{ticketId}', 'TicketController@show');
+$router->get('/ticket/{code}/{ticketId}/pdf', 'TicketController@pdf');
 $router->get('/ticket/{code}/{ticketId}/qr.png', 'TicketController@qr');
 
 // ---------------------------------------------------------------------------
@@ -39,6 +41,14 @@ $router->get('/forgot-password', 'AuthController@forgotForm');
 $router->post('/forgot-password', 'AuthController@forgot');
 $router->get('/reset-password', 'AuthController@resetForm');
 $router->post('/reset-password', 'AuthController@reset');
+
+// ---------------------------------------------------------------------------
+// Profil pengguna internal
+// ---------------------------------------------------------------------------
+$internal = ['admin', 'kasir', 'petugas'];
+$router->get('/profile', 'ProfileController@index', $internal);
+$router->post('/profile', 'ProfileController@update', $internal);
+$router->post('/profile/password', 'ProfileController@password', $internal);
 
 // ---------------------------------------------------------------------------
 // Dashboard Admin
@@ -67,6 +77,11 @@ $router->post('/admin/ticket-types/{id}/delete', 'Admin\TicketTypeController@des
 $router->get('/admin/orders', 'Admin\OrderController@index', $admin);
 $router->get('/admin/orders/{id}', 'Admin\OrderController@show', $admin);
 $router->post('/admin/orders/{id}/cancel', 'Admin\OrderController@cancel', $admin);
+$router->post('/admin/orders/{id}/refunds', 'Admin\RefundController@store', $admin);
+$router->get('/admin/refunds', 'Admin\RefundController@index', $admin);
+$router->post('/admin/refunds/{id}/approve', 'Admin\RefundController@approve', $admin);
+$router->post('/admin/refunds/{id}/reject', 'Admin\RefundController@reject', $admin);
+$router->post('/admin/refunds/{id}/complete', 'Admin\RefundController@complete', $admin);
 
 $router->get('/admin/payments', 'Admin\PaymentController@index', $admin);
 $router->post('/admin/payments/{id}/verify', 'Admin\PaymentController@verify', $admin);
@@ -85,6 +100,8 @@ $router->post('/admin/users/{id}/toggle', 'Admin\UserController@toggle', $admin)
 $router->get('/admin/reports/sales', 'Admin\ReportController@sales', $admin);
 $router->get('/admin/reports/events', 'Admin\ReportController@events', $admin);
 $router->get('/admin/reports/payments', 'Admin\ReportController@payments', $admin);
+$router->get('/admin/reports/cashiers', 'Admin\ReportController@cashiers', $admin);
+$router->get('/admin/reports/ticket-types', 'Admin\ReportController@ticketTypes', $admin);
 $router->get('/admin/reports/checkins', 'Admin\ReportController@checkins', $admin);
 $router->get('/admin/reports/export', 'Admin\ReportController@export', $admin);
 

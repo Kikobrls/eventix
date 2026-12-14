@@ -26,7 +26,8 @@ $eventDate = $ticket['start_date'] ?? null;
         <a href="<?= url('/order/' . $order->code) ?>" class="small">&larr; Kembali ke pesanan</a>
         <div>
             <button class="btn etx-btn-outline btn-sm" type="button" onclick="window.print()">Cetak Tiket</button>
-            <a class="btn etx-btn-primary btn-sm" href="<?= url('/ticket/' . $order->code . '/print') ?>" target="_blank">Cetak Semua</a>
+            <a class="btn etx-btn-outline btn-sm" href="<?= url('/ticket/' . $order->code . '/' . $ticket['id'] . '/pdf') ?>">Unduh PDF</a>
+            <a class="btn etx-btn-primary btn-sm" href="<?= url('/ticket/' . $order->code . '/pdf') ?>">Unduh Semua PDF</a>
         </div>
     </div>
 
