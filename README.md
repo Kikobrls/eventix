@@ -1,27 +1,53 @@
 # EventTix - Sistem Penjualan dan Manajemen Tiket Event
 
-Aplikasi ticketing satu penyelenggara berbasis PHP native (OOP) dan MySQL. Mencakup katalog event, checkout tamu, pembayaran manual dan gateway, e-ticket QR, check-in, penjualan kasir offline, laporan, pengaturan, dan activity log.
+Aplikasi ticketing satu penyelenggara berbasis PHP native (OOP) dan MySQL. Mencakup katalog event, checkout tamu, pembayaran manual dan gateway, e-ticket QR, check-in, penjualan kasir offline, refund, laporan (CSV/PDF/Excel), pengaturan, profil pengguna, dan activity log.
 
 ## Kebutuhan
 
-- PHP 8.1+ dengan ekstensi `pdo_mysql`, `mbstring`, `gd`, `fileinfo`, `openssl`
+- PHP 8.2+ dengan ekstensi `pdo_mysql`, `mbstring`, `gd`, `fileinfo`, `openssl`, `zip`, `dom`, `curl`
 - MySQL 5.7+ / MariaDB 10.3+
 - Apache dengan `mod_rewrite` (XAMPP sudah memenuhi)
+- Composer 2 untuk dependensi PDF dan Excel
 - Aplikasi harus berada di document root agar aset dapat diakses langsung, misalnya `C:\xampp\htdocs\onlineticket`
 
 ## Instalasi
 
 1. Salin folder proyek ke `C:\xampp\htdocs\onlineticket`.
-2. Sesuaikan kredensial database di `config/config.php` bila perlu (default: host `localhost`, database `event_ticketing`, user `root`, password kosong).
-3. Jalankan pemasangan database dan seeder:
+2. Salin `.env.example` menjadi `.env`, lalu sesuaikan nilainya:
+
+   ```bash
+   copy .env.example .env
+   ```
+
+   Nilai di `.env` menimpa default di `config/config.php`. Variabel yang tersedia: `APP_NAME`, `APP_TIMEZONE`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`, `MAIL_*`.
+
+3. Pasang dependensi:
+
+   ```bash
+   composer install --no-dev
+   ```
+
+   Dependensi utama: `dompdf/dompdf` (PDF) dan `phpoffice/phpspreadsheet` (Excel). `vendor/autoload.php` dimuat otomatis oleh bootstrap; aplikasi tetap berjalan tanpa Composer, tetapi ekspor PDF/Excel dan unduhan tiket PDF akan gagal.
+
+4. Jalankan pemasangan database dan seeder:
 
    ```bash
    php database/install.php
    ```
 
-   Perintah ini membuat database, seluruh tabel, relasi, indeks, data role, pengguna, kategori, contoh event, jenis tiket, dan pengaturan awal. Menjalankannya ulang akan mengatur ulang data.
+   Perintah ini membuat database, seluruh tabel, relasi, indeks, data role, pengguna, kategori, contoh event, jenis tiket, penugasan petugas, dan pengaturan awal. Menjalankannya ulang akan mengatur ulang data.
 
-4. Buka `http://localhost/onlineticket/`.
+5. Buka `http://localhost/onlineticket/`.
+
+## Migrasi
+
+Database yang sudah berjalan dapat menerima perubahan skema tanpa di-reset:
+
+```bash
+php database/migrate.php
+```
+
+Runner membaca `database/migrations/*.sql` secara berurutan, mencatat berkas yang sudah dijalankan di tabel `schema_migrations`, dan aman dijalankan berulang. Migrasi saat ini menambahkan tabel `event_officers` (penugasan petugas ke event).
 
 ## Akun Demo
 
@@ -34,56 +60,114 @@ Aplikasi ticketing satu penyelenggara berbasis PHP native (OOP) dan MySQL. Menca
 ## Alur Publik
 
 1. Pengunjung memilih event di `/events`, lalu membuka detail event.
-2. Checkout tamu di `/checkout/{slug}`: pilih jenis tiket, isi nama, email, telepon, dan metode pembayaran.
+2. Checkout tamu di `/checkout/{slug}`: pilih jenis tiket, isi nama, email, telepon, dan metode pembayaran. Batas waktu pembayaran mengikuti pengaturan `payment_window_minutes` (default 120 menit).
 3. Pembayaran manual: transfer ke rekening penyelenggara, unggah bukti di `/payment/{kode}`, admin memverifikasi di `/admin/payments`.
-4. Pembayaran gateway: halaman simulasi MockPay di `/payment/{kode}/gateway`. Notifikasi gateway diproses melalui `POST /webhook/mockpay` dengan signature HMAC-SHA256.
-5. Setelah lunas, e-ticket diterbitkan otomatis (idempoten), ditampilkan di `/order/{kode}`, dan dapat dicetak lewat `/ticket/{kode}/print`.
+4. Pembayaran gateway: halaman Midtrans Snap di `/payment/{kode}/gateway`. Pelanggan memilih metode (kartu, VA, e-wallet, QRIS) di popup Snap. Setelah selesai, sistem menyinkronkan status lewat Core API dan notifikasi `POST /webhook/midtrans` dengan signature SHA512.
+5. Setelah lunas, e-ticket diterbitkan otomatis (idempoten), ditampilkan di `/order/{kode}`, dapat dicetak lewat `/ticket/{kode}/print`, dan diunduh sebagai PDF lewat `/ticket/{kode}/pdf` (semua tiket) atau `/ticket/{kode}/{ticketId}/pdf` (satu tiket). QR code tetap tersedia sebagai PNG.
 6. Tamu yang kehilangan akses dapat meminta tautan di `/order-lookup`. Tautan berlaku 30 menit dan dikirim melalui email.
 
 ## Alur Internal
 
-- Admin: dashboard, event, kategori, jenis tiket, pesanan, verifikasi pembayaran, pelanggan, pengguna, laporan, pengaturan, activity log.
+- Admin: dashboard, event, kategori, jenis tiket, pesanan, refund, verifikasi pembayaran, pelanggan, pengguna, laporan, pengaturan, activity log.
 - Kasir: penjualan offline di `/cashier`. Transaksi langsung lunas dan tiket diterbitkan, struk tersedia di `/cashier/orders/{id}`.
-- Petugas: scanner QR di `/checkin/scanner` (kamera + input manual), riwayat di `/checkin/history`.
-- Admin dapat membuka rekap check-in di `/admin/reports/checkins`.
+- Petugas: scanner QR di `/checkin/scanner` (kamera + input manual), riwayat di `/checkin/history`. Petugas hanya dapat memindai tiket untuk event yang ditugaskan kepadanya; admin tidak dibatasi.
+- Semua pengguna internal dapat membuka `/profile` untuk mengubah nama, email, telepon, avatar, dan password.
+
+## Refund
+
+Refund bersifat penuh per pesanan dan hanya untuk pesanan lunas yang tiketnya belum pernah dipakai:
+
+1. Admin membuka detail pesanan dan mengisi alasan refund, lalu menekan **Ajukan Refund**. Status: `requested`.
+2. Admin menyetujui (`approved`) atau menolak (`rejected`).
+3. Refund yang disetujui diselesaikan lewat **Selesaikan**. Dalam satu transaksi database, pesanan menjadi `refunded`, pembayaran menjadi `refunded`, seluruh tiket menjadi `refunded`, dan `ticket_types.sold` dikurangi sesuai jumlah tiket.
+
+Riwayat refund tersedia di `/admin/refunds` dan pada kartu Refund di detail pesanan. Setiap transisi dicatat di activity log.
+
+## Laporan dan Ekspor
+
+Halaman laporan admin:
+
+- `/admin/reports/sales` - pendapatan harian
+- `/admin/reports/events` - penjualan per event
+- `/admin/reports/payments` - rekap metode/status pembayaran
+- `/admin/reports/cashiers` - penjualan per kasir, dengan rincian transaksi per kasir
+- `/admin/reports/ticket-types` - penjualan per jenis tiket
+- `/admin/reports/checkins` - rekap check-in per event
+
+Setiap laporan dapat diekspor melalui `/admin/reports/export` dengan `format=csv|pdf|xlsx` dan filter `from`/`to`. CSV memakai BOM UTF-8 agar kompatibel dengan Excel; PDF dirender dengan DomPDF; Excel memakai PhpSpreadsheet. Setiap ekspor dicatat di activity log.
+
+## Kedaluwarsa Pesanan
+
+Pesanan yang belum dibayar melewati `expires_at` otomatis dikedaluwarsakan:
+
+- Setiap request web menjalankan housekeeping ringan maksimal sekali per 5 menit (`App\Core\Maintenance`, berbasis stamp file dan non-blocking lock), sehingga tidak memerlukan scheduler.
+- Untuk penjadwalan eksplisit, gunakan CLI atau Task Scheduler/cron:
+
+  ```bash
+  php bin/expire-orders.php
+  ```
+
+## Pengujian
+
+```bash
+php tests/run.php        # uji unit tanpa database (validator, helper, QR)
+php bin/verify-flows.php # uji integrasi: penjualan kasir, refund penuh, guard
+```
+
+`bin/verify-flows.php` membuat satu pesanan uji pada database aktif, menjalankan seluruh alur refund, memeriksa konsistensi pesanan/pembayaran/tiket/kuota, lalu menghapus data uji dan mengembalikan `ticket_types.sold` seperti semula. Jalankan hanya pada database pengembangan.
+
+PHPUnit terdaftar di `require-dev`, tetapi runner bawaan di atas tidak membutuhkannya.
 
 ## Keamanan dan Integritas Data
 
 - PDO prepared statement untuk seluruh query.
 - Password disimpan dengan `password_hash` (bcrypt).
-- CSRF token pada semua form POST (kecuali endpoint webhook yang memakai signature).
+- CSRF token pada semua form POST (kecuali endpoint webhook yang memakai signature), divalidasi oleh `App\Middleware\CsrfMiddleware`.
+- Pemeriksaan autentikasi dan role dipusatkan di `App\Middleware\AuthMiddleware` dan `App\Middleware\RoleMiddleware`.
 - Escaping output dengan helper `e()`.
-- Validasi server-side untuk input checkout, event, tiket, pengguna, dan pengaturan.
+- Validasi server-side untuk input checkout, event, tiket, pengguna, dan pengaturan (`App\Validators\Validator`).
 - Role guard pada route admin, kasir, dan petugas.
 - Folder `app`, `config`, `database`, `resources`, dan `storage` diblokir dari akses langsung melalui `.htaccess`; bukti pembayaran disajikan lewat controller dengan pemeriksaan role.
 - Transaksi database dan row locking saat checkout mencegah overselling.
 - Penerbitan tiket idempoten dan check-in atomik; tiket hanya dapat dipakai satu kali.
-- Webhook gateway dilindungi signature dan tabel `payment_webhooks` unik per `(provider, external_id)` untuk mencegah proses ganda.
+- Webhook gateway dilindungi signature SHA512 Midtrans dan tabel `payment_webhooks` unik per `(provider, external_id)` untuk mencegah proses ganda.
+- Petugas check-in dibatasi lewat tabel `event_officers`, baik di daftar event, form scanner, maupun validasi scan.
 
 ## Catatan Operasional
 
-- QR code dibuat oleh encoder bawaan `App\Support\QrCode` tanpa dependensi eksternal dan disajikan sebagai PNG melalui `/ticket/{kode}/{ticketId}/qr.png`.
-- E-ticket "PDF" menggunakan halaman siap cetak (`window.print()`), karena DomPDF tidak terpasang.
-- Ekspor laporan berupa CSV ber-BOM UTF-8 agar kompatibel dengan Excel.
+- QR code dibuat oleh encoder bawaan `App\Support\QrCode` tanpa dependensi eksternal dan disajikan sebagai PNG melalui `/ticket/{kode}/{ticketId}/qr.png`. PDF tiket menyematkan QR yang sama dalam bentuk data URI.
 - Bila SMTP belum diatur, email dicatat ke `storage/logs/mail-*.log` dan tabel `email_logs`, bukan dikirim keluar.
-- MockPay adalah simulasi gateway untuk demonstrasi alur pembayaran otomatis.
+- Midtrans dipakai sebagai penyedia gateway. Isi `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_IS_PRODUCTION` di `.env`; tanpa kredensial, halaman gateway menampilkan instruksi konfigurasi.
+- Daftarkan URL notifikasi `https://domain-anda/webhook/midtrans` pada Dashboard Midtrans (Settings > Payment Notification URL). Untuk pengembangan lokal, status tetap tersinkron lewat halaman finish karena Midtrans tidak dapat menjangkau `localhost`.
+- Snap memakai mode sandbox kecuali `MIDTRANS_IS_PRODUCTION=true`. Nominal dikirim dalam IDR dan batas waktu transaksi mengikuti `payment_window_minutes`.
+- Refund yang diinisiasi dari dashboard Midtrans tidak mengubah status internal otomatis; gunakan alur Refund di `/admin/refunds` agar tiket dan kuota ikut disesuaikan.
 - Lampiran event disimpan di `public/uploads/events`, bukti pembayaran di `storage/proofs`.
+- `.env`, `vendor/`, log, bukti pembayaran, dan cache diabaikan oleh Git melalui `.gitignore`.
 
 ## Struktur Singkat
 
 ```
-index.php              Front controller
-app/Core               App, Router, Controller, View, Database, Auth, Csrf, Session, Validator, Autoloader
-app/Controllers        Controller publik dan Admin
-app/Models             Event, TicketType, Order, Ticket
-app/Repositories       Akses data per domain (BaseRepository + repository per tabel, termasuk EmailLog)
-app/Services           Checkout, Payment, Ticket, CheckIn, OfflineSale, OrderAccess, Auth, Activity
-app/Support            Mailer, QrCode
-config/config.php      Konfigurasi database, pembayaran, email, upload (override via env: DB_*, APP_*, MOCKPAY_SECRET)
-database/schema.sql    Skema basis data
-database/install.php   Pemasangan dan seeder
-resources/views        Layout, partial, halaman publik, admin, kasir, check-in, auth, error
-routes/web.php         Definisi route
-assets                 Template CSS/JS/gambar yang dipakai UI
-storage                Log email dan bukti pembayaran (tidak dapat diakses langsung)
+index.php               Front controller
+app/Core                App, Router, Controller, View, Database, Auth, Csrf, Session, Maintenance, Env, Autoloader
+app/Controllers         Controller publik dan Admin
+app/Middleware          Auth, Role, Csrf
+app/Models              Event, TicketType, Order, Ticket
+app/Repositories        Akses data per domain (BaseRepository + repository per tabel)
+app/Services            Checkout, Payment, Ticket, CheckIn, OfflineSale, OrderAccess, Refund, MidtransGateway, Auth, Activity
+app/Support             Mailer, QrCode, ReportExporter, TicketPdf, Status, Slug, DateInput
+app/Validators          Validator berbasis aturan string
+bin                     expire-orders.php, verify-flows.php
+config/config.php       Konfigurasi database, pembayaran, email, upload (override via .env)
+database/schema.sql     Skema basis data
+database/migrations     Migrasi SQL inkremental
+database/migrate.php    Runner migrasi
+database/install.php    Pemasangan dan seeder
+database/seeders        Data demo
+resources/views         Layout, partial, halaman publik, admin, kasir, check-in, auth, error
+routes/web.php          Definisi route
+tests/run.php           Runner uji unit ringan
+assets                  Template CSS/JS/gambar yang dipakai UI
+storage                 Log email dan bukti pembayaran (tidak dapat diakses langsung)
 ```
+#   e v e n t i x  
+ 
