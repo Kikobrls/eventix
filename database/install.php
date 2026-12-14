@@ -47,9 +47,6 @@ try {
     $pdo->commit();
 
     echo "Seeder selesai:\n";
-    echo " - Admin   : admin@eventtix.test / admin123\n";
-    echo " - Kasir   : kasir@eventtix.test / kasir123\n";
-    echo " - Petugas : petugas@eventtix.test / petugas123\n";
     echo "Instalasi selesai. Buka " . ($config['app']['name'] ?? 'aplikasi') . " melalui http://localhost/onlineticket/.\n";
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
