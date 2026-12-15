@@ -115,6 +115,8 @@ $router->get('/admin/reports/export', 'Admin\ReportController@export', $admin);
 
 $router->get('/admin/settings', 'Admin\SettingController@index', $admin);
 $router->post('/admin/settings', 'Admin\SettingController@update', $admin);
+$router->get('/admin/integrations', 'Admin\IntegrationController@index', $admin);
+$router->post('/admin/integrations', 'Admin\IntegrationController@update', $admin);
 $router->get('/admin/activity', 'Admin\ActivityController@index', $admin);
 
 // ---------------------------------------------------------------------------

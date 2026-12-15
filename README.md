@@ -31,7 +31,7 @@ Aplikasi ticketing satu penyelenggara berbasis PHP native (OOP) dan MySQL. Menca
 
 4. Pasang database. Ada dua cara:
 
-   **a. Pemasang browser (disarankan untuk hosting).** Arahkan domain atau subdomain ke folder aplikasi, lalu buka `http://domain-anda/`. Selama `storage/installed.lock` belum ada, seluruh permintaan dialihkan ke `install.php`. Pemasang memeriksa kebutuhan sistem (PHP 8.2, ekstensi, izin tulis), lalu meminta data database dan akun admin. Setelah dikirim, pemasang membuat database bila belum ada, menjalankan `database/schema.sql`, menjalankan seeder, menulis `.env`, dan membuat `storage/installed.lock`. Hapus atau ganti nama `install.php` setelah selesai.
+   **a. Pemasang browser (disarankan untuk hosting).** Arahkan domain atau subdomain ke folder aplikasi, lalu buka `http://domain-anda/`. Selama `storage/installed.lock` belum ada, seluruh permintaan dialihkan ke `install.php`. Pemasang memeriksa kebutuhan sistem (PHP 8.2, ekstensi, izin tulis), lalu meminta data database, akun admin, dan kredensial opsional Midtrans serta Cloudinary. Setelah dikirim, pemasang membuat database bila belum ada, menjalankan `database/schema.sql`, menjalankan seeder, menulis `.env`, dan membuat `storage/installed.lock`. Tidak perlu mengedit `.env` manual. Hapus atau ganti nama `install.php` setelah selesai.
 
    **b. CLI.** Salin `.env` lebih dulu, lalu jalankan:
 
@@ -43,8 +43,25 @@ Aplikasi ticketing satu penyelenggara berbasis PHP native (OOP) dan MySQL. Menca
 
 5. Buka `http://localhost/onlineticket/`.
 
-## Migrasi
+## Pemasangan di Hosting Bersama
 
+Hosting seperti InfinityFree tidak memberi izin `CREATE DATABASE`, memakai host MySQL khusus, dan menambahkan awalan pada nama database serta pengguna. Urutannya:
+
+1. Buat database lewat vPanel hosting (menu **MySQL Databases**). Catat host, nama database, username, dan password.
+2. Unggah seluruh berkas ke folder publik (`htdocs`). Jangan mengunggah `.env` dari komputer lokal — biarkan pemasang yang membuatnya.
+3. Di `.env`, host berbentuk `sqlXXX.infinityfree.com`, bukan `localhost`. Nama database dan username berawalan `if0_`. Berkas `.env` dibuat oleh pemasang; tidak perlu menyiapkannya manual.
+4. Buka domain. Pemasang berjalan otomatis; isi data persis seperti di vPanel. Pemasang melewati `CREATE DATABASE` bila ditolak, lalu membuat tabel di database yang sudah ada. Kredensial Midtrans dan Cloudinary boleh diisi di sini atau belakangan lewat `/admin/integrations`.
+5. Setelah selesai, hapus atau ganti nama `install.php`.
+
+Bila halaman menampilkan `Koneksi database gagal`:
+
+1. Aktifkan **Tampilkan detail kesalahan database** di `/admin/integrations`, muat ulang halaman. Halaman kesalahan akan menampilkan pesan MySQL, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, dan `DB_USERNAME` yang benar-benar dipakai.
+2. Penyebab yang paling sering: host masih `localhost`, nama database atau username tidak memakai awalan `if0_`, database belum dibuat di vPanel, atau `.env` lama ikut terunggah.
+3. Perbaiki nilai lewat `/admin/integrations` (atau `.env` bila halaman admin belum bisa dibuka), lalu matikan debug.
+
+Berkas `.env` ditolak Apache lewat aturan `<FilesMatch>` di `.htaccess`.
+
+## Migrasi
 Database yang sudah berjalan dapat menerima perubahan skema tanpa di-reset:
 
 ```bash
@@ -72,7 +89,7 @@ Runner membaca `database/migrations/*.sql` secara berurutan, mencatat berkas yan
 
 ## Alur Internal
 
-- Admin: dashboard, event, kategori, jenis tiket, pesanan, refund, verifikasi pembayaran, pelanggan, pengguna, laporan, pengaturan, activity log.
+- Admin: dashboard, event, kategori, jenis tiket, pesanan, refund, verifikasi pembayaran, pelanggan, pengguna, laporan, pengaturan, integrasi, activity log.
 - Kasir: penjualan offline di `/cashier`. Transaksi langsung lunas dan tiket diterbitkan, struk tersedia di `/cashier/orders/{id}`.
 - Petugas: scanner QR di `/checkin/scanner` (kamera + input manual), riwayat di `/checkin/history`. Petugas hanya dapat memindai tiket untuk event yang ditugaskan kepadanya; admin tidak dibatasi.
 - Semua pengguna internal dapat membuka `/profile` untuk mengubah nama, email, telepon, avatar, dan password.
@@ -141,7 +158,7 @@ PHPUnit terdaftar di `require-dev`, tetapi runner bawaan di atas tidak membutuhk
 
 - QR code dibuat oleh encoder bawaan `App\Support\QrCode` tanpa dependensi eksternal dan disajikan sebagai PNG melalui `/ticket/{kode}/{ticketId}/qr.png`. PDF tiket menyematkan QR yang sama dalam bentuk data URI.
 - Bila SMTP belum diatur, email dicatat ke `storage/logs/mail-*.log` dan tabel `email_logs`, bukan dikirim keluar.
-- Midtrans dipakai sebagai penyedia gateway. Isi `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_IS_PRODUCTION` di `.env`; tanpa kredensial, halaman gateway menampilkan instruksi konfigurasi.
+- Midtrans dipakai sebagai penyedia gateway. Isi kredensial lewat `/admin/integrations` (ditulis ke `.env`) atau saat pemasangan; tanpa kredensial, halaman gateway menampilkan instruksi konfigurasi.
 - Daftarkan URL notifikasi `https://domain-anda/webhook/midtrans` pada Dashboard Midtrans (Settings > Payment Notification URL). Untuk pengembangan lokal, status tetap tersinkron lewat halaman finish karena Midtrans tidak dapat menjangkau `localhost`.
 - Snap memakai mode sandbox kecuali `MIDTRANS_IS_PRODUCTION=true`. Nominal dikirim dalam IDR dan batas waktu transaksi mengikuti `payment_window_minutes`.
 - Refund yang diinisiasi dari dashboard Midtrans tidak mengubah status internal otomatis; gunakan alur Refund di `/admin/refunds` agar tiket dan kuota ikut disesuaikan.
@@ -155,7 +172,10 @@ PHPUnit terdaftar di `require-dev`, tetapi runner bawaan di atas tidak membutuhk
 Poster event dan galeri media memakai Cloudinary sebagai penyimpanan pihak ketiga. Unggahan dilakukan dari server dengan signature SHA1 (tanpa SDK, hanya cURL), sehingga `api_secret` tidak pernah dikirim ke browser.
 
 1. Buat akun Cloudinary, buka **Dashboard > Product Environment > API Keys**.
-2. Isi `.env`:
+2. Buka `/admin/integrations` di panel admin, isi **Cloud Name**, **API Key**, **API Secret**, dan **Folder**, lalu simpan. Nilai ditulis ke `.env`; halaman ini juga bisa dipakai untuk mengganti atau menghapus kredensial kapan saja tanpa mengedit berkas.
+3. Bisa juga diisi saat pemasangan lewat `install.php` (bagian Cloudinary opsional).
+
+   Padanan kunci di `.env`:
 
    ```env
    CLOUDINARY_CLOUD_NAME=nama-cloud
@@ -164,7 +184,7 @@ Poster event dan galeri media memakai Cloudinary sebagai penyimpanan pihak ketig
    CLOUDINARY_FOLDER=eventtix
    ```
 
-3. Tanpa kredensial, halaman `/admin/media` menampilkan peringatan dan tombol unggah dinonaktifkan; poster event otomatis kembali ke penyimpanan lokal `public/uploads/events`.
+4. Tanpa kredensial, halaman `/admin/media` menampilkan peringatan dan tombol unggah dinonaktifkan; poster event otomatis kembali ke penyimpanan lokal `public/uploads/events`.
 
 Batas berkas divalidasi di server sebelum dikirim ke Cloudinary:
 

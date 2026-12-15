@@ -152,4 +152,17 @@ $t->same('thumb URL lokal utuh', 'public/uploads/a.jpg', media_thumb('public/upl
 $t->same('ukuran KB', '2 KB', filesize_label(2048));
 $t->same('ukuran MB', '1,5 MB', filesize_label(1572864));
 
+$t->group('EnvWriter');
+$envPath = sys_get_temp_dir() . '/etx-envwriter-test.env';
+file_put_contents($envPath, "APP_NAME=EventTix\nDB_HOST=127.0.0.1\n# komentar tetap\n");
+\App\Services\EnvWriter::write($envPath, ['DB_HOST' => 'sql01.host', 'CLOUDINARY_FOLDER' => 'galeri']);
+$written = (string) file_get_contents($envPath);
+$t->check('nilai lama diganti', str_contains($written, 'DB_HOST=sql01.host'));
+$t->check('kunci baru ditambahkan', str_contains($written, 'CLOUDINARY_FOLDER=galeri'));
+$t->check('kunci lain dipertahankan', str_contains($written, 'APP_NAME=EventTix'));
+$t->check('komentar dipertahankan', str_contains($written, '# komentar tetap'));
+$t->same('nilai berspasi diberi kutip', '"EventTix Uji"', \App\Services\EnvWriter::format('EventTix Uji'));
+$t->same('nilai kosong tanpa kutip', '', \App\Services\EnvWriter::format(''));
+@unlink($envPath);
+
 $t->finish();

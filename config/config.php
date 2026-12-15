@@ -13,6 +13,7 @@ return [
         'tagline' => 'Tiket Event Tanpa Ribet',
         'timezone' => $env('APP_TIMEZONE', 'Asia/Jakarta'),
         'currency' => 'IDR',
+        'debug' => filter_var($env('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOL),
     ],
     'db' => [
         'host' => $env('DB_HOST', '127.0.0.1'),

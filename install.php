@@ -13,6 +13,9 @@ declare(strict_types=1);
 define('BASE_PATH', __DIR__);
 define('LOCK_FILE', BASE_PATH . '/storage/installed.lock');
 
+require BASE_PATH . '/app/Core/Autoloader.php';
+\App\Core\Autoloader::register(BASE_PATH);
+
 session_start();
 
 $installed = is_file(LOCK_FILE);
@@ -44,6 +47,14 @@ $form = [
     'admin_name' => 'Administrator',
     'admin_email' => 'admin@eventtix.test',
     'admin_password' => '',
+    'midtrans_server_key' => '',
+    'midtrans_client_key' => '',
+    'midtrans_production' => '0',
+    'cloudinary_cloud_name' => '',
+    'cloudinary_api_key' => '',
+    'cloudinary_api_secret' => '',
+    'cloudinary_folder' => 'eventtix',
+    'debug' => '0',
 ];
 $errors = [];
 $done = false;
@@ -90,9 +101,16 @@ if (!$installed && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $form['db_password'],
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
             );
-            $server->exec(
-                'CREATE DATABASE IF NOT EXISTS `' . $form['db_database'] . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
-            );
+            try {
+                $server->exec(
+                    'CREATE DATABASE IF NOT EXISTS `' . $form['db_database'] . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+                );
+            } catch (Throwable $createError) {
+                // Hosting bersama (InfinityFree dan sejenisnya) tidak memberi izin
+                // CREATE DATABASE; database dibuat lewat panel hosting. Lanjutkan
+                // dan biarkan koneksi di bawah yang menentukan hasilnya.
+                error_log('[Installer] CREATE DATABASE dilewati: ' . $createError->getMessage());
+            }
 
             $pdo = new PDO(
                 sprintf(
@@ -105,6 +123,21 @@ if (!$installed && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $form['db_password'],
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
             );
+
+            $fresh = (($_POST['fresh'] ?? '') !== '');
+            $hasTables = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn() !== false;
+            if ($hasTables && !$fresh) {
+                throw new RuntimeException(
+                    'Database sudah berisi tabel. Centang "Kosongkan tabel" untuk memasang ulang, atau pakai database lain.'
+                );
+            }
+            if ($hasTables && $fresh) {
+                $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+                foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+                    $pdo->exec('DROP TABLE IF EXISTS `' . str_replace('`', '', (string) $table) . '`');
+                }
+                $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+            }
 
             $schema = file_get_contents(BASE_PATH . '/database/schema.sql');
             if ($schema === false) {
@@ -135,15 +168,32 @@ if (!$installed && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $form['admin_email'],
                 ]);
 
-            install_write_env([
+            $env = [
                 'APP_NAME' => $form['app_name'],
                 'APP_TIMEZONE' => 'Asia/Jakarta',
+                'APP_DEBUG' => $form['debug'] === '1' ? 'true' : 'false',
                 'DB_HOST' => $form['db_host'],
                 'DB_PORT' => $form['db_port'],
                 'DB_DATABASE' => $form['db_database'],
                 'DB_USERNAME' => $form['db_username'],
                 'DB_PASSWORD' => $form['db_password'],
-            ]);
+                'MIDTRANS_IS_PRODUCTION' => $form['midtrans_production'] === '1' ? 'true' : 'false',
+                'CLOUDINARY_FOLDER' => $form['cloudinary_folder'] !== '' ? $form['cloudinary_folder'] : 'eventtix',
+            ];
+            // Kredensial hanya ditulis bila diisi, supaya nilai lama di .env tidak terhapus.
+            foreach ([
+                'MIDTRANS_SERVER_KEY' => 'midtrans_server_key',
+                'MIDTRANS_CLIENT_KEY' => 'midtrans_client_key',
+                'CLOUDINARY_CLOUD_NAME' => 'cloudinary_cloud_name',
+                'CLOUDINARY_API_KEY' => 'cloudinary_api_key',
+                'CLOUDINARY_API_SECRET' => 'cloudinary_api_secret',
+            ] as $envKey => $field) {
+                if ($form[$field] !== '') {
+                    $env[$envKey] = $form[$field];
+                }
+            }
+
+            \App\Services\EnvWriter::write(BASE_PATH . '/.env', $env);
 
             if (!is_dir(BASE_PATH . '/storage')) {
                 mkdir(BASE_PATH . '/storage', 0775, true);
@@ -156,42 +206,6 @@ if (!$installed && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $errors[] = 'Instalasi gagal: ' . $e->getMessage();
         }
     }
-}
-
-/**
- * Tulis nilai ke .env tanpa menghapus kunci lain yang sudah ada.
- *
- * @param array<string,string> $values
- */
-function install_write_env(array $values): void
-{
-    $path = BASE_PATH . '/.env';
-    $lines = is_file($path) ? preg_split('/\r\n|\n/', (string) file_get_contents($path)) : [];
-    $seen = [];
-    foreach ($lines as $index => $line) {
-        if (preg_match('/^\s*([A-Z0-9_]+)\s*=/', $line, $match) && array_key_exists($match[1], $values)) {
-            $lines[$index] = $match[1] . '=' . install_env_value($values[$match[1]]);
-            $seen[$match[1]] = true;
-        }
-    }
-    $text = trim(implode("\n", $lines));
-    foreach ($values as $key => $value) {
-        if (!isset($seen[$key])) {
-            $text .= ($text === '' ? '' : "\n") . $key . '=' . install_env_value($value);
-        }
-    }
-    file_put_contents($path, $text . "\n");
-}
-
-function install_env_value(string $value): string
-{
-    if ($value === '') {
-        return '';
-    }
-    if (preg_match('/[\s#"\']/', $value)) {
-        return '"' . str_replace('"', '\"', $value) . '"';
-    }
-    return $value;
 }
 
 function h(string $value): string
@@ -262,7 +276,10 @@ $appUrl = ($scriptDir === '' ? '' : $scriptDir) . '/';
             <a class="btn btn-install" href="<?= h($appUrl) ?>">Buka aplikasi</a>
             <p class="hint mt-3 mb-0">
                 Untuk keamanan, hapus atau ubah nama <code>install.php</code> setelah ini.
-                Midtrans dan Cloudinary diisi belakangan lewat <code>.env</code>.
+                Midtrans dan Cloudinary diubah kapan saja lewat menu <strong>Integrasi</strong> di panel admin.
+                Bila halaman berikutnya menampilkan pesan koneksi database, aktifkan
+                <strong>Tampilkan detail kesalahan database</strong> di menu tersebut.
+                Bila database belum bisa terhubung sama sekali, perbaiki <code>DB_*</code> di <code>.env</code>.
             </p>
         </div>
     <?php else: ?>
@@ -344,6 +361,72 @@ $appUrl = ($scriptDir === '' ? '' : $scriptDir) . '/';
                     Database dibuat otomatis bila belum ada. Isi kredensial dari panel hosting
                     (cPanel/Plesk). Password admin tidak dapat diubah di sini setelah pemasangan.
                 </p>
+                <p class="hint">
+                    <strong>Hosting bersama (InfinityFree dan sejenisnya):</strong> buat database lebih dulu di
+                    vPanel, lalu isi host berbentuk <code>sqlXXX.infinityfree.com</code> (bukan <code>localhost</code>),
+                    nama database dan username berawalan <code>if0_</code> persis seperti di panel, port <code>3306</code>.
+                    Pemasang tidak dapat membuat database di sana karena izin <code>CREATE DATABASE</code> ditutup.
+                </p>
+
+                <hr>
+
+                <legend>Midtrans (opsional)</legend>
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Server Key</label>
+                        <input type="text" name="midtrans_server_key" class="form-control" value="<?= h($form['midtrans_server_key']) ?>" placeholder="SB-Mid-server-...">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Client Key</label>
+                        <input type="text" name="midtrans_client_key" class="form-control" value="<?= h($form['midtrans_client_key']) ?>" placeholder="SB-Mid-client-...">
+                    </div>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="midtrans_production" id="midtransProduction" value="1"
+                        <?= $form['midtrans_production'] === '1' ? 'checked' : '' ?>>
+                    <label class="form-check-label hint" for="midtransProduction">Mode produksi (kosongkan untuk sandbox)</label>
+                </div>
+
+                <hr>
+
+                <legend>Cloudinary (opsional)</legend>
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Cloud Name</label>
+                        <input type="text" name="cloudinary_cloud_name" class="form-control" value="<?= h($form['cloudinary_cloud_name']) ?>">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Folder</label>
+                        <input type="text" name="cloudinary_folder" class="form-control" value="<?= h($form['cloudinary_folder']) ?>">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>API Key</label>
+                        <input type="text" name="cloudinary_api_key" class="form-control" value="<?= h($form['cloudinary_api_key']) ?>">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>API Secret</label>
+                        <input type="password" name="cloudinary_api_secret" class="form-control" value="<?= h($form['cloudinary_api_secret']) ?>">
+                    </div>
+                </div>
+                <p class="hint">
+                    Boleh dikosongkan sekarang. Semua nilai ini bisa diisi atau diubah kapan saja dari
+                    menu <strong>Integrasi</strong> di panel admin, tanpa menyentuh berkas <code>.env</code>.
+                </p>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="debug" id="debug" value="1"
+                        <?= $form['debug'] === '1' ? 'checked' : '' ?>>
+                    <label class="form-check-label hint" for="debug">
+                        Tampilkan detail kesalahan database (debug). Matikan setelah aplikasi berjalan normal.
+                    </label>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="fresh" id="fresh" value="1">
+                    <label class="form-check-label hint" for="fresh">
+                        Kosongkan tabel yang sudah ada (pasang ulang). Semua data lama di database ini akan dihapus.
+                    </label>
+                </div>
 
                 <button type="submit" class="btn btn-install btn-block" <?= $requirementsOk ? '' : 'disabled' ?>>
                     Pasang sekarang

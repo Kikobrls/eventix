@@ -22,6 +22,7 @@ $menu = [
     ['label' => 'Laporan', 'icon' => 'img/icons/dash3.svg', 'url' => '/admin/reports/sales', 'match' => '/admin/reports', 'roles' => ['admin']],
     ['label' => 'Pengguna', 'icon' => 'img/icons/users1.svg', 'url' => '/admin/users', 'match' => '/admin/users', 'roles' => ['admin']],
     ['label' => 'Pengaturan', 'icon' => 'img/icons/settings.svg', 'url' => '/admin/settings', 'match' => '/admin/settings', 'roles' => ['admin']],
+    ['label' => 'Integrasi', 'icon' => 'img/icons/settings.svg', 'url' => '/admin/integrations', 'match' => '/admin/integrations', 'roles' => ['admin']],
     ['label' => 'Aktivitas', 'icon' => 'img/icons/time.svg', 'url' => '/admin/activity', 'match' => '/admin/activity', 'roles' => ['admin']],
 ];
 ?>
