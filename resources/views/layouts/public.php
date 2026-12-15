@@ -32,7 +32,6 @@ $logoUrl = preg_match('#^https?://#i', (string) $logo) ? $logo : base_url($logo)
         <div class="collapse navbar-collapse" id="etxNav">
             <ul class="navbar-nav mr-auto">
                 <li class="nav-item"><a class="nav-link" href="<?= url('/') ?>">Beranda</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= url('/events') ?>">Event</a></li>
                 <li class="nav-item"><a class="nav-link" href="<?= url('/order-lookup') ?>">Cek Pesanan</a></li>
             </ul>
             <ul class="navbar-nav align-items-lg-center">

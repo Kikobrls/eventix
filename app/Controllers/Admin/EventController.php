@@ -10,11 +10,9 @@ use App\Validators\Validator;
 use App\Repositories\CategoryRepository;
 use App\Repositories\EventRepository;
 use App\Repositories\SettingRepository;
-use App\Services\UploadService;
 use App\Support\DateInput;
 use App\Support\Slug;
 use App\Support\Status;
-use RuntimeException;
 
 class EventController extends Controller
 {
@@ -55,7 +53,7 @@ class EventController extends Controller
         $repository = new EventRepository();
         $data['slug'] = $this->uniqueSlug($data['title']);
         $data['created_by'] = Auth::id();
-        $data['poster'] = $this->handlePoster(null);
+        $data['poster'] = null;
         $eventId = $repository->create($data);
 
         $this->logActivity('event.created', 'Event "' . $data['title'] . '" dibuat');
@@ -93,7 +91,7 @@ class EventController extends Controller
         }
 
         $data['slug'] = $this->uniqueSlug($data['title'], $id);
-        $data['poster'] = $this->handlePoster($event->poster);
+        $data['poster'] = $event->poster;
         $repository->update($id, $data);
 
         $this->logActivity('event.updated', 'Event "' . $data['title'] . '" diperbarui');
@@ -182,27 +180,5 @@ class EventController extends Controller
             static fn (string $slug): bool => $repository->slugExists($slug, $exceptId),
             'event'
         );
-    }
-
-    private function handlePoster(?string $existing): ?string
-    {
-        $file = $_FILES['poster'] ?? null;
-        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            return $existing;
-        }
-        try {
-            $stored = (new UploadService())->storeImage(
-                $file,
-                BASE_PATH . '/public/uploads/events',
-                'public/uploads/events',
-                3 * 1024 * 1024,
-                'poster',
-                'event-'
-            );
-        } catch (RuntimeException $e) {
-            flash('error', $e->getMessage());
-            return $existing;
-        }
-        return $stored['path'];
     }
 }

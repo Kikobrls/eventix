@@ -132,4 +132,24 @@ $t->same('signature SHA512 128 karakter', 128, strlen($signature));
 $t->check('signature deterministik', hash_equals($signature, \App\Services\MidtransGateway::computeSignature('PAY-123', '200', '150000.00', 'server-key')));
 $t->check('signature berubah dengan kunci lain', !hash_equals($signature, \App\Services\MidtransGateway::computeSignature('PAY-123', '200', '150000.00', 'other-key')));
 
+$t->group('Cloudinary');
+$t->same('mime jpeg gambar', 'image', \App\Services\CloudinaryStorage::resourceTypeForMime('image/jpeg'));
+$t->same('mime webp gambar', 'image', \App\Services\CloudinaryStorage::resourceTypeForMime('image/webp'));
+$t->same('mime mp4 video', 'video', \App\Services\CloudinaryStorage::resourceTypeForMime('video/mp4'));
+$t->same('mime mov video', 'video', \App\Services\CloudinaryStorage::resourceTypeForMime('video/quicktime'));
+$t->same('mime lain ditolak', null, \App\Services\CloudinaryStorage::resourceTypeForMime('application/pdf'));
+
+$sigA = \App\Services\CloudinaryStorage::signature(['timestamp' => 1700000000, 'folder' => 'eventtix'], 'secret');
+$sigB = \App\Services\CloudinaryStorage::signature(['folder' => 'eventtix', 'timestamp' => 1700000000], 'secret');
+$t->same('signature cloudinary 40 karakter', 40, strlen($sigA));
+$t->check('signature cloudinary urutan parameter sama', hash_equals($sigA, $sigB));
+$t->check('signature cloudinary berbeda kunci', !hash_equals($sigA, \App\Services\CloudinaryStorage::signature(['timestamp' => 1700000000, 'folder' => 'eventtix'], 'other')));
+$t->check('file/api_key tidak ikut ditandatangani', hash_equals($sigA, \App\Services\CloudinaryStorage::signature(['timestamp' => 1700000000, 'folder' => 'eventtix', 'file' => 'x', 'api_key' => 'k'], 'secret')));
+
+$t->group('Helper media');
+$t->same('thumb menyisipkan transformasi', 'https://res.cloudinary.com/demo/image/upload/c_fill,w_400,q_auto,f_auto/sample.jpg', media_thumb('https://res.cloudinary.com/demo/image/upload/sample.jpg', 400));
+$t->same('thumb URL lokal utuh', 'public/uploads/a.jpg', media_thumb('public/uploads/a.jpg'));
+$t->same('ukuran KB', '2 KB', filesize_label(2048));
+$t->same('ukuran MB', '1,5 MB', filesize_label(1572864));
+
 $t->finish();

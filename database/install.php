@@ -47,6 +47,16 @@ try {
     $pdo->commit();
 
     echo "Seeder selesai:\n";
+
+    // Tandai pemasangan selesai agar pemasang browser tidak dijalankan lagi.
+    $lock = BASE_PATH . '/storage/installed.lock';
+    if (!is_dir(BASE_PATH . '/storage')) {
+        mkdir(BASE_PATH . '/storage', 0775, true);
+    }
+    file_put_contents($lock, 'Terpasang pada ' . date('Y-m-d H:i:s') . PHP_EOL);
+    echo " - Admin   : admin@eventtix.test / admin123\n";
+    echo " - Kasir   : kasir@eventtix.test / kasir123\n";
+    echo " - Petugas : petugas@eventtix.test / petugas123\n";
     echo "Instalasi selesai. Buka " . ($config['app']['name'] ?? 'aplikasi') . " melalui http://localhost/onlineticket/.\n";
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {

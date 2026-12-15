@@ -19,7 +19,7 @@ Aplikasi ticketing satu penyelenggara berbasis PHP native (OOP) dan MySQL. Menca
    copy .env.example .env
    ```
 
-   Nilai di `.env` menimpa default di `config/config.php`. Variabel yang tersedia: `APP_NAME`, `APP_TIMEZONE`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`, `MAIL_*`.
+   Nilai di `.env` menimpa default di `config/config.php`. Variabel yang tersedia: `APP_NAME`, `APP_TIMEZONE`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `MAIL_*`.
 
 3. Pasang dependensi:
 
@@ -29,13 +29,17 @@ Aplikasi ticketing satu penyelenggara berbasis PHP native (OOP) dan MySQL. Menca
 
    Dependensi utama: `dompdf/dompdf` (PDF) dan `phpoffice/phpspreadsheet` (Excel). `vendor/autoload.php` dimuat otomatis oleh bootstrap; aplikasi tetap berjalan tanpa Composer, tetapi ekspor PDF/Excel dan unduhan tiket PDF akan gagal.
 
-4. Jalankan pemasangan database dan seeder:
+4. Pasang database. Ada dua cara:
+
+   **a. Pemasang browser (disarankan untuk hosting).** Arahkan domain atau subdomain ke folder aplikasi, lalu buka `http://domain-anda/`. Selama `storage/installed.lock` belum ada, seluruh permintaan dialihkan ke `install.php`. Pemasang memeriksa kebutuhan sistem (PHP 8.2, ekstensi, izin tulis), lalu meminta data database dan akun admin. Setelah dikirim, pemasang membuat database bila belum ada, menjalankan `database/schema.sql`, menjalankan seeder, menulis `.env`, dan membuat `storage/installed.lock`. Hapus atau ganti nama `install.php` setelah selesai.
+
+   **b. CLI.** Salin `.env` lebih dulu, lalu jalankan:
 
    ```bash
    php database/install.php
    ```
 
-   Perintah ini membuat database, seluruh tabel, relasi, indeks, data role, pengguna, kategori, contoh event, jenis tiket, penugasan petugas, dan pengaturan awal. Menjalankannya ulang akan mengatur ulang data.
+   Perintah ini membuat database, seluruh tabel, relasi, indeks, data role, pengguna, kategori, contoh event, jenis tiket, penugasan petugas, dan pengaturan awal, lalu membuat `storage/installed.lock`. Menjalankannya ulang akan mengatur ulang data. Untuk memasang ulang lewat browser, hapus `storage/installed.lock` lebih dulu.
 
 5. Buka `http://localhost/onlineticket/`.
 
@@ -47,7 +51,7 @@ Database yang sudah berjalan dapat menerima perubahan skema tanpa di-reset:
 php database/migrate.php
 ```
 
-Runner membaca `database/migrations/*.sql` secara berurutan, mencatat berkas yang sudah dijalankan di tabel `schema_migrations`, dan aman dijalankan berulang. Migrasi saat ini menambahkan tabel `event_officers` (penugasan petugas ke event).
+Runner membaca `database/migrations/*.sql` secara berurutan, mencatat berkas yang sudah dijalankan di tabel `schema_migrations`, dan aman dijalankan berulang. Migrasi saat ini menambahkan tabel `event_officers` (penugasan petugas ke event), kolom Midtrans pada `payments`, serta tabel `media` dan `event_media`.
 
 ## Akun Demo
 
@@ -142,18 +146,55 @@ PHPUnit terdaftar di `require-dev`, tetapi runner bawaan di atas tidak membutuhk
 - Snap memakai mode sandbox kecuali `MIDTRANS_IS_PRODUCTION=true`. Nominal dikirim dalam IDR dan batas waktu transaksi mengikuti `payment_window_minutes`.
 - Refund yang diinisiasi dari dashboard Midtrans tidak mengubah status internal otomatis; gunakan alur Refund di `/admin/refunds` agar tiket dan kuota ikut disesuaikan.
 - Lampiran event disimpan di `public/uploads/events`, bukti pembayaran di `storage/proofs`.
+- Galeri media (gambar dan video) disimpan di Cloudinary, bukan di disk server.
+- `storage/installed.lock` menandai pemasangan selesai. Tanpa berkas itu, `index.php` mengalihkan ke `install.php`. Berkas ini diabaikan Git agar setiap deployment baru melewati pemasang.
 - `.env`, `vendor/`, log, bukti pembayaran, dan cache diabaikan oleh Git melalui `.gitignore`.
+
+## Galeri Media (Cloudinary)
+
+Poster event dan galeri media memakai Cloudinary sebagai penyimpanan pihak ketiga. Unggahan dilakukan dari server dengan signature SHA1 (tanpa SDK, hanya cURL), sehingga `api_secret` tidak pernah dikirim ke browser.
+
+1. Buat akun Cloudinary, buka **Dashboard > Product Environment > API Keys**.
+2. Isi `.env`:
+
+   ```env
+   CLOUDINARY_CLOUD_NAME=nama-cloud
+   CLOUDINARY_API_KEY=123456789012345
+   CLOUDINARY_API_SECRET=rahasia
+   CLOUDINARY_FOLDER=eventtix
+   ```
+
+3. Tanpa kredensial, halaman `/admin/media` menampilkan peringatan dan tombol unggah dinonaktifkan; poster event otomatis kembali ke penyimpanan lokal `public/uploads/events`.
+
+Batas berkas divalidasi di server sebelum dikirim ke Cloudinary:
+
+| Jenis | Format | Maksimum |
+| --- | --- | --- |
+| Gambar | JPG, PNG, WEBP, GIF | 5 MB |
+| Video | MP4, WEBM, MOV | 50 MB |
+
+Maksimal 20 media dapat ditautkan ke satu event.
+
+Alur pengelolaan:
+
+1. Admin membuka **Media** di sidebar (`/admin/media`), memilih satu atau beberapa berkas, lalu mengunggah. Metadata (public id, URL, tipe, ukuran, dimensi, durasi) disimpan di tabel `media`.
+2. Admin membuka **Event > Media** (`/admin/events/{id}/media`) dan mencentang media dari galeri untuk ditautkan. Relasi disimpan di `event_media` beserta `sort_order`.
+3. Media yang tertaut tampil di halaman publik detail event pada bagian **Galeri Event**: gambar dengan transformasi `c_fill,w_640,q_auto,f_auto`, video dengan kontrol pemutar.
+4. Menghapus media dari galeri juga menghapus aset di Cloudinary. Melepas dari event hanya menghapus relasi di `event_media`.
+
+Setiap unggah, hapus, tautkan, dan lepas dicatat di activity log (`media.*`, `event.media_*`).
 
 ## Struktur Singkat
 
 ```
 index.php               Front controller
 app/Core                App, Router, Controller, View, Database, Auth, Csrf, Session, Maintenance, Env, Autoloader
-app/Controllers         Controller publik dan Admin
+app/Controllers         Controller publik dan Admin (termasuk MediaController dan EventMediaController)
+app/Helpers             Helper global: format, http, session, auth, status, media
 app/Middleware          Auth, Role, Csrf
 app/Models              Event, TicketType, Order, Ticket
-app/Repositories        Akses data per domain (BaseRepository + repository per tabel)
-app/Services            Checkout, Payment, Ticket, CheckIn, OfflineSale, OrderAccess, Refund, MidtransGateway, Auth, Activity
+app/Repositories        Akses data per domain (BaseRepository + repository per tabel, termasuk MediaRepository)
+app/Services            Checkout, Payment, Ticket, CheckIn, OfflineSale, OrderAccess, Refund, MidtransGateway, CloudinaryStorage, MediaService, Auth, Activity
 app/Support             Mailer, QrCode, ReportExporter, TicketPdf, Status, Slug, DateInput
 app/Validators          Validator berbasis aturan string
 bin                     expire-orders.php, verify-flows.php
@@ -169,5 +210,3 @@ tests/run.php           Runner uji unit ringan
 assets                  Template CSS/JS/gambar yang dipakai UI
 storage                 Log email dan bukti pembayaran (tidak dapat diakses langsung)
 ```
-#   e v e n t i x  
- 

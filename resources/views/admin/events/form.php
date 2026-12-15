@@ -42,7 +42,7 @@ $toLocal = static function (?string $datetime): string {
     </div>
 <?php endif; ?>
 
-<form method="post" enctype="multipart/form-data"
+<form method="post"
       action="<?= $isEdit ? url('/admin/events/' . $event->id) : url('/admin/events') ?>">
     <?= csrf_field() ?>
     <div class="row">
@@ -151,19 +151,10 @@ $toLocal = static function (?string $datetime): string {
                             <?= $value('is_featured', '0') ? 'checked' : '' ?>>
                         <label class="form-check-label" for="isFeatured">Tampilkan sebagai event unggulan</label>
                     </div>
-                    <div class="form-group">
-                        <label>Poster</label>
-                        <?php if ($isEdit && $event->poster): ?>
-                            <div class="mb-2">
-                                <img src="<?= e($event->posterUrl()) ?>" alt="" style="width:100%;border-radius:8px;">
-                            </div>
-                        <?php endif; ?>
-                        <input type="file" name="poster" class="form-control-file" accept=".jpg,.jpeg,.png,.webp">
-                        <small class="text-muted">JPG/PNG/WEBP maksimal 3 MB.</small>
-                    </div>
                     <button class="btn btn-primary btn-block" type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Event' ?></button>
                     <?php if ($isEdit): ?>
                         <a class="btn btn-outline-secondary btn-block" href="<?= url('/admin/events/' . $event->id . '/tickets') ?>">Kelola Jenis Tiket</a>
+                        <a class="btn btn-outline-secondary btn-block mt-2" href="<?= url('/admin/events/' . $event->id . '/media') ?>">Galeri Media Event</a>
                     <?php endif; ?>
                 </div>
             </div>

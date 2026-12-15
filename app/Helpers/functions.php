@@ -17,3 +17,4 @@ require_once __DIR__ . '/http.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/status.php';
+require_once __DIR__ . '/media.php';

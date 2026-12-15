@@ -73,6 +73,7 @@
                                 <div class="etx-row-actions">
                                     <a class="btn btn-sm btn-outline-primary" href="<?= url('/admin/events/' . $event['id'] . '/edit') ?>">Ubah</a>
                                     <a class="btn btn-sm btn-outline-secondary" href="<?= url('/admin/events/' . $event['id'] . '/tickets') ?>">Tiket</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="<?= url('/admin/events/' . $event['id'] . '/media') ?>">Media</a>
                                     <div class="dropdown">
                                         <button class="btn btn-sm btn-outline-dark dropdown-toggle" type="button" data-bs-toggle="dropdown">Status</button>
                                         <div class="dropdown-menu">

@@ -60,6 +60,7 @@ class EventController extends Controller
             'title' => $event->title . ' - ' . $settings->get('app_name', 'EventTix'),
             'event' => $event,
             'ticketTypes' => $types,
+            'media' => (new \App\Repositories\MediaRepository())->forEvent($event->id),
             'related' => array_slice($upcoming, 0, 3),
             'settings' => $settings,
         ]);

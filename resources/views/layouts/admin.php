@@ -12,6 +12,7 @@ $menu = [
     ['label' => 'Dashboard', 'icon' => 'img/icons/dashboard.svg', 'url' => '/admin', 'match' => '/admin', 'exact' => true, 'roles' => ['admin']],
     ['label' => 'Event', 'icon' => 'img/icons/product.svg', 'url' => '/admin/events', 'match' => '/admin/events', 'roles' => ['admin']],
     ['label' => 'Kategori', 'icon' => 'img/icons/dash1.svg', 'url' => '/admin/categories', 'match' => '/admin/categories', 'roles' => ['admin']],
+    ['label' => 'Media', 'icon' => 'img/icons/product.svg', 'url' => '/admin/media', 'match' => '/admin/media', 'roles' => ['admin']],
     ['label' => 'Pesanan', 'icon' => 'img/icons/purchase1.svg', 'url' => '/admin/orders', 'match' => '/admin/orders', 'roles' => ['admin']],
     ['label' => 'Refund', 'icon' => 'img/icons/wallet1.svg', 'url' => '/admin/refunds', 'match' => '/admin/refunds', 'roles' => ['admin']],
     ['label' => 'Pembayaran', 'icon' => 'img/icons/wallet1.svg', 'url' => '/admin/payments', 'match' => '/admin/payments', 'roles' => ['admin']],

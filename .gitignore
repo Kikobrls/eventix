@@ -5,4 +5,5 @@
 !/storage/proofs/.gitkeep
 /storage/cache/*
 !/storage/cache/.gitkeep
+/storage/installed.lock
 /.phpunit.cache/

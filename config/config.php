@@ -46,4 +46,13 @@ return [
         'max_size' => 2 * 1024 * 1024,
         'mimes' => ['image/jpeg', 'image/png', 'image/webp'],
     ],
+    'storage' => [
+        // Kredensial Cloudinary hanya dari lingkungan (jangan disimpan di DB).
+        'cloudinary' => [
+            'cloud_name' => $env('CLOUDINARY_CLOUD_NAME'),
+            'api_key' => $env('CLOUDINARY_API_KEY'),
+            'api_secret' => $env('CLOUDINARY_API_SECRET'),
+            'folder' => $env('CLOUDINARY_FOLDER', 'eventtix'),
+        ],
+    ],
 ];

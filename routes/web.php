@@ -74,6 +74,14 @@ $router->post('/admin/events/{id}/tickets', 'Admin\TicketTypeController@store', 
 $router->post('/admin/ticket-types/{id}', 'Admin\TicketTypeController@update', $admin);
 $router->post('/admin/ticket-types/{id}/delete', 'Admin\TicketTypeController@destroy', $admin);
 
+$router->get('/admin/media', 'Admin\MediaController@index', $admin);
+$router->post('/admin/media', 'Admin\MediaController@store', $admin);
+$router->post('/admin/media/{id}/delete', 'Admin\MediaController@destroy', $admin);
+
+$router->get('/admin/events/{id}/media', 'Admin\EventMediaController@index', $admin);
+$router->post('/admin/events/{id}/media', 'Admin\EventMediaController@attach', $admin);
+$router->post('/admin/events/{id}/media/{mediaId}/detach', 'Admin\EventMediaController@detach', $admin);
+
 $router->get('/admin/orders', 'Admin\OrderController@index', $admin);
 $router->get('/admin/orders/{id}', 'Admin\OrderController@show', $admin);
 $router->post('/admin/orders/{id}/cancel', 'Admin\OrderController@cancel', $admin);

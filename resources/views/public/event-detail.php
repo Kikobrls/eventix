@@ -31,6 +31,23 @@ $salesOpen = $event->salesWindowOpen();
             <hr>
             <h5 class="font-weight-bold mb-3">Tentang Event</h5>
             <div class="text-muted" style="white-space:pre-line;line-height:1.8;"><?= e($event->description ?: 'Deskripsi belum tersedia.') ?></div>
+            <?php if (!empty($media)): ?>
+                <hr>
+                <h5 class="font-weight-bold mb-3">Galeri Event</h5>
+                <div class="etx-gallery">
+                    <?php foreach ($media as $item): ?>
+                        <?php if ($item['resource_type'] === 'video'): ?>
+                            <div class="etx-gallery-item etx-gallery-video">
+                                <video src="<?= e($item['url']) ?>" controls preload="metadata" playsinline></video>
+                            </div>
+                        <?php else: ?>
+                            <a class="etx-gallery-item" href="<?= e($item['url']) ?>" target="_blank" rel="noopener">
+                                <img src="<?= e(media_thumb((string) $item['url'], 640)) ?>" alt="<?= e((string) ($item['original_name'] ?? 'Galeri event')) ?>" loading="lazy">
+                            </a>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <hr>
             <h5 class="font-weight-bold mb-2">Periode Penjualan</h5>
             <p class="text-muted mb-0"><?= e(datetime_id($event->salesStart)) ?> &mdash; <?= e(datetime_id($event->salesEnd)) ?></p>
