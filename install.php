@@ -58,9 +58,71 @@ $form = [
 ];
 $errors = [];
 $done = false;
+$repair = $installed && isset($_GET['repair']);
+$repairDone = false;
 
 if (!isset($_SESSION['install_token'])) {
     $_SESSION['install_token'] = bin2hex(random_bytes(16));
+}
+
+if ($repair) {
+    foreach (['db_host', 'db_port', 'db_database', 'db_username'] as $key) {
+        $current = \App\Services\EnvWriter::current(strtoupper($key));
+        if ($current !== '') {
+            $form[$key] = $current;
+        }
+    }
+}
+
+if ($repair && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    foreach ($form as $key => $default) {
+        if (in_array($key, ['db_host', 'db_port', 'db_database', 'db_username', 'db_password', 'debug'], true)) {
+            $form[$key] = trim((string) ($_POST[$key] ?? ''));
+        }
+    }
+    if (empty($_POST['keep_password'])) {
+        $form['db_password'] = trim((string) ($_POST['db_password'] ?? ''));
+    } else {
+        $form['db_password'] = \App\Services\EnvWriter::current('DB_PASSWORD');
+    }
+
+    if (!hash_equals($_SESSION['install_token'], (string) ($_POST['_token'] ?? ''))) {
+        $errors[] = 'Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+    }
+    if ($form['db_host'] === '' || !ctype_digit($form['db_port']) || $form['db_database'] === '' || $form['db_username'] === '') {
+        $errors[] = 'Host, port, nama database, dan username wajib diisi dengan benar.';
+    }
+
+    if ($errors === []) {
+        try {
+            $pdo = new PDO(
+                sprintf(
+                    'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+                    $form['db_host'],
+                    (int) $form['db_port'],
+                    $form['db_database']
+                ),
+                $form['db_username'],
+                $form['db_password'],
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
+            );
+
+            if ($pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn() === false) {
+                throw new RuntimeException('Koneksi berhasil, tetapi database ini belum berisi tabel aplikasi. Jalankan pemasangan penuh.');
+            }
+
+            \App\Services\EnvWriter::write(BASE_PATH . '/.env', [
+                'DB_HOST' => $form['db_host'],
+                'DB_PORT' => $form['db_port'],
+                'DB_DATABASE' => $form['db_database'],
+                'DB_USERNAME' => $form['db_username'],
+                'DB_PASSWORD' => $form['db_password'],
+            ]);
+            $repairDone = true;
+        } catch (Throwable $e) {
+            $errors[] = 'Koneksi gagal: ' . $e->getMessage();
+        }
+    }
 }
 
 if (!$installed && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -248,7 +310,64 @@ $appUrl = ($scriptDir === '' ? '' : $scriptDir) . '/';
         <div class="hint">PHP <?= h(PHP_VERSION) ?></div>
     </div>
 
-    <?php if ($installed): ?>
+    <?php if ($repair): ?>
+        <div class="card-box">
+            <h1>Perbaiki koneksi database</h1>
+            <?php if ($repairDone): ?>
+                <div class="alert alert-success">
+                    Kredensial database tersimpan dan koneksi berhasil. Data yang sudah ada tidak diubah.
+                </div>
+                <a class="btn btn-install" href="<?= h($appUrl) ?>">Buka aplikasi</a>
+            <?php else: ?>
+                <p class="text-muted">
+                    Hanya memperbarui <code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_DATABASE</code>,
+                    <code>DB_USERNAME</code>, dan <code>DB_PASSWORD</code> di <code>.env</code>. Tabel dan data tetap.
+                </p>
+                <?php if ($errors !== []): ?>
+                    <div class="alert alert-danger">
+                        <ul class="mb-0 pl-3">
+                            <?php foreach ($errors as $error): ?>
+                                <li><?= h($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+                <form method="post" action="<?= h($appUrl) ?>install.php?repair=1" autocomplete="off">
+                    <input type="hidden" name="_token" value="<?= h($_SESSION['install_token']) ?>">
+                    <div class="row">
+                        <div class="col-md-8 form-group">
+                            <label>Host</label>
+                            <input type="text" name="db_host" class="form-control" value="<?= h($form['db_host']) ?>" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>Port</label>
+                            <input type="text" name="db_port" class="form-control" value="<?= h($form['db_port']) ?>" required>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>Nama database</label>
+                            <input type="text" name="db_database" class="form-control" value="<?= h($form['db_database']) ?>" required>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>Username</label>
+                            <input type="text" name="db_username" class="form-control" value="<?= h($form['db_username']) ?>" required>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>Password</label>
+                            <input type="password" name="db_password" class="form-control" placeholder="Kosongkan bila tidak diubah">
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="keep_password" id="keepPassword" value="1" checked>
+                        <label class="form-check-label hint" for="keepPassword">Pertahankan password tersimpan</label>
+                    </div>
+                    <button type="submit" class="btn btn-install btn-block">Uji &amp; Simpan</button>
+                    <p class="hint mt-3 mb-0">
+                        Hapus atau ganti nama <code>install.php</code> setelah aplikasi berjalan.
+                    </p>
+                </form>
+            <?php endif; ?>
+        </div>
+    <?php elseif ($installed): ?>
         <div class="card-box">
             <h1>Aplikasi sudah terpasang</h1>
             <p class="text-muted mb-3">

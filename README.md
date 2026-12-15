@@ -55,9 +55,10 @@ Hosting seperti InfinityFree tidak memberi izin `CREATE DATABASE`, memakai host 
 
 Bila halaman menampilkan `Koneksi database gagal`:
 
-1. Aktifkan **Tampilkan detail kesalahan database** di `/admin/integrations`, muat ulang halaman. Halaman kesalahan akan menampilkan pesan MySQL, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, dan `DB_USERNAME` yang benar-benar dipakai.
-2. Penyebab yang paling sering: host masih `localhost`, nama database atau username tidak memakai awalan `if0_`, database belum dibuat di vPanel, atau `.env` lama ikut terunggah.
-3. Perbaiki nilai lewat `/admin/integrations` (atau `.env` bila halaman admin belum bisa dibuka), lalu matikan debug.
+1. Halaman itu sudah memuat diagnosa otomatis: status berkas `.env`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` (disamarkan), status password, dan pesan MySQL asli. Dari situ biasanya langsung terlihat penyebabnya.
+2. Penyebab yang paling sering: `.env` tidak ikut terunggah, host masih `localhost`, nama database atau username tidak memakai awalan `if0_`, atau database belum dibuat di vPanel.
+3. Klik **Perbaiki kredensial database tanpa mengubah data** pada halaman tersebut (atau buka `install.php?repair=1`). Form itu hanya memperbarui `DB_*` di `.env`, menguji koneksi, dan memastikan tabel aplikasi masih ada. Data tidak dihapus.
+4. Setelah berhasil, hapus atau ganti nama `install.php`.
 
 Berkas `.env` ditolak Apache lewat aturan `<FilesMatch>` di `.htaccess`.
 
